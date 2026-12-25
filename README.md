@@ -17,7 +17,21 @@ A mobile-friendly PWA for tracking Scaler learning, AI Solution Architect and AI
 ## Privacy and progress
 
 - Progress is saved in this browser's local storage; the app does not upload it to GitHub or a server.
-- To move progress between devices, export a JSON backup on one device and restore it on the other.
+- To move progress between devices, use Save to Google Drive / Load from Drive, or export a JSON backup and restore it on the other device.
+
+## Google Drive sync
+
+The app saves one file, `AI_Career_Progress.json`, to your own Google Drive using the `drive.file` scope (it can only see files it created). One-time setup:
+
+1. In console.cloud.google.com create a project and enable the **Google Drive API**.
+2. Configure the OAuth consent screen (External; add your Google account as a test user).
+3. Create an **OAuth client ID** of type Web application with authorized JavaScript origin `https://buildwithspm.github.io`.
+4. Put the client ID in [sync-config.json](./sync-config.json) as `googleClientId` (client IDs are public by design), or paste it in Backup & settings.
+5. After the first save, copy the Drive file ID from the "Open in Drive" link into `driveFileId`.
+
+Never commit access tokens or progress backups.
+
+## Privacy and progress (continued)
 - Review a generated prompt before pasting it into a GPT service; it includes the selected topic and tracker status.
 - Never commit exported progress backups, private evidence links, client details, credentials, or employer-confidential data.
 - This public repository contains the generic roadmap and app code, not personal progress.

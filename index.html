@@ -19,6 +19,7 @@
     </a>
     <div class="header-actions">
       <span id="save-indicator" class="save-indicator" role="status">Loading roadmap...</span>
+      <button id="drive-quick-save" class="button button-secondary" type="button">Save to Drive</button>
       <button id="install-button" class="button button-quiet" type="button" hidden>Install app</button>
     </div>
   </header>
@@ -196,10 +197,33 @@
         <div>
           <p class="eyebrow">Your data, your control</p>
           <h2>Backup & settings</h2>
-          <p class="muted">Nothing is sent to GitHub or a server. Use a backup file to move progress between devices.</p>
+          <p class="muted">Nothing is sent to a server. Progress goes only to your own Google Drive if you choose Save to Google Drive.</p>
         </div>
       </div>
       <div class="settings-grid">
+        <article id="drive-panel" class="panel">
+          <h3>Google Drive sync</h3>
+          <p class="muted">Saves one private file, AI_Career_Progress.json, in your own Google Drive. The app can only see that file. Sign in once per session, then use any device.</p>
+          <div class="button-row">
+            <button id="drive-save" class="button button-primary" type="button">Save to Google Drive</button>
+            <button id="drive-load" class="button button-secondary" type="button">Load from Drive</button>
+            <a id="drive-open" class="button button-quiet" href="#" target="_blank" rel="noopener" hidden>Open in Drive</a>
+            <button id="drive-signout" class="button button-quiet" type="button" hidden>Sign out</button>
+          </div>
+          <p id="drive-status" class="muted" role="status"></p>
+          <label class="file-picker"><input id="drive-autosave" type="checkbox"> Auto-save to Drive after each change while signed in</label>
+          <details>
+            <summary>One-time setup (Google OAuth client ID)</summary>
+            <ol class="plain-list">
+              <li>Open console.cloud.google.com, create a project, and enable the Google Drive API.</li>
+              <li>Set up the OAuth consent screen (External, add yourself as a test user).</li>
+              <li>Create credentials: OAuth client ID, type Web application. Authorized JavaScript origin: https://buildwithspm.github.io</li>
+              <li>Paste the client ID here (it is public by design):</li>
+            </ol>
+            <input id="drive-client-id" type="text" class="text-input" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+            <p class="muted">Tip: on iPhone, if sign-in fails in the Home Screen app, do the first sign-in in Safari.</p>
+          </details>
+        </article>
         <article class="panel">
           <h3>Save or move progress</h3>
           <p class="muted">JSON backup includes topic statuses, notes, evidence links, and gate/stage checks. CSV works with your workbook tracker.</p>
@@ -219,9 +243,9 @@
           <h3>How this app stores progress</h3>
           <ul class="plain-list">
             <li>Installed from GitHub Pages as a mobile-friendly PWA.</li>
-            <li>Progress stays in this browser's local storage; the app does not upload it.</li>
-            <li>For phone + computer, move your JSON backup manually between them.</li>
-            <li>Keep a backup somewhere private if your notes or evidence links are personal.</li>
+            <li>Progress is always saved in this browser's local storage.</li>
+            <li>Tap Save to Google Drive to keep a copy in your own Drive and load it on any device.</li>
+            <li>JSON backups still work as a manual fallback; keep them private.</li>
           </ul>
           <button id="clear-progress" class="button button-danger" type="button">Clear progress on this device</button>
         </article>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ai-career-progress-v9";
+const CACHE_NAME = "ai-career-progress-v10";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -34,6 +34,7 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+  if (new URL(event.request.url).pathname.endsWith("/sync-config.json")) return;
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
       if (response.ok) {

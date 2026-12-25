@@ -153,19 +153,22 @@ function readSavedState() {
       items: Object.fromEntries(Object.entries(saved.items).filter(([id]) => validIds.has(id))),
       gates: saved.gates && typeof saved.gates === "object" ? saved.gates : {},
       stages: saved.stages && typeof saved.stages === "object" ? saved.stages : {},
-      preferences: normalizePreferences(saved.preferences)
+      preferences: normalizePreferences(saved.preferences),
+      updatedAt: typeof saved.updatedAt === "string" ? saved.updatedAt : ""
     };
     updateSaveIndicator("Saved on this device");
   } catch (error) {
-    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences() };
+    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences(), updatedAt: "" };
     showMessage(`Could not read saved progress: ${error.message}`, true);
   }
 }
 
-function writeSavedState() {
+function writeSavedState(stamp) {
   try {
+    appState.updatedAt = typeof stamp === "string" ? stamp : new Date().toISOString();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     updateSaveIndicator("Saved on this device");
+    if (typeof stamp !== "string") scheduleDriveSave();
     return true;
   } catch (error) {
     updateSaveIndicator("Not saved");
@@ -1094,17 +1097,21 @@ function exportCsv() {
   showMessage("Progress CSV downloaded.");
 }
 
-function exportBackup() {
-  const backup = {
+function buildBackup() {
+  return {
     format: "ai-career-progress-backup",
     version: 1,
     createdAt: new Date().toISOString(),
+    updatedAt: appState.updatedAt || new Date().toISOString(),
     items: appState.items,
     gates: appState.gates,
     stages: appState.stages,
     preferences: appState.preferences
   };
-  saveDownload("AI_Career_Progress_Backup.json", JSON.stringify(backup, null, 2), "application/json");
+}
+
+function exportBackup() {
+  saveDownload("AI_Career_Progress_Backup.json", JSON.stringify(buildBackup(), null, 2), "application/json");
   showMessage("Private progress backup downloaded.");
 }
 
@@ -1169,22 +1176,290 @@ async function importCsvFile(file) {
   showMessage(`Imported progress for ${imported} matching items. Review the dashboard to confirm.`);
 }
 
-async function importBackupFile(file) {
-  const backup = JSON.parse(await file.text());
-  if (backup.format !== "ai-career-progress-backup" || !backup.items || typeof backup.items !== "object") {
+function applyBackup(backup, options) {
+  if (!backup || backup.format !== "ai-career-progress-backup" || !backup.items || typeof backup.items !== "object") {
     throw new Error("This is not an AI Career Progress backup.");
   }
+  const keepReminders = Boolean(options && options.keepReminders);
   const validIds = new Set(items.map((item) => item.id));
   const restored = Object.fromEntries(Object.entries(backup.items).filter(([id]) => validIds.has(id)));
+  const preferences = normalizePreferences(backup.preferences);
+  if (keepReminders) preferences.reminders = appState.preferences.reminders;
   appState = {
     items: restored,
     gates: backup.gates && typeof backup.gates === "object" ? backup.gates : {},
     stages: backup.stages && typeof backup.stages === "object" ? backup.stages : {},
-    preferences: normalizePreferences(backup.preferences)
+    preferences,
+    updatedAt: ""
   };
-  writeSavedState();
+  writeSavedState(options && typeof options.stamp === "string" ? options.stamp : undefined);
   renderAll();
-  showMessage(`Restored ${Object.keys(restored).length} topic records from the backup.`);
+  return Object.keys(restored).length;
+}
+
+async function importBackupFile(file) {
+  const count = applyBackup(JSON.parse(await file.text()));
+  showMessage(`Restored ${count} topic records from the backup.`);
+}
+
+// ---- Google Drive sync (drive.file scope: the app only sees the file it creates) ----
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const DRIVE_FILE_NAME = "AI_Career_Progress.json";
+const DRIVE_STATE_KEY = "ai-career-drive-sync-v1";
+let driveConfig = { clientId: "", fileId: "" };
+let driveState = { clientId: "", fileId: "", lastRemoteStamp: "", lastSavedAt: "", autosave: true };
+let driveToken = null;
+let driveSaveTimer;
+let driveBusy = false;
+
+function loadDriveState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRIVE_STATE_KEY) || "{}");
+    driveState = { ...driveState, ...(saved && typeof saved === "object" ? saved : {}) };
+  } catch (error) {
+    driveState = { ...driveState };
+  }
+}
+
+function persistDriveState() {
+  try { localStorage.setItem(DRIVE_STATE_KEY, JSON.stringify(driveState)); } catch (error) { /* non-critical */ }
+}
+
+function driveClientId() {
+  return (driveState.clientId || driveConfig.clientId || "").trim();
+}
+
+function driveFileIdHint() {
+  return driveState.fileId || driveConfig.fileId || "";
+}
+
+function driveTokenValid() {
+  return Boolean(driveToken && driveToken.expires > Date.now());
+}
+
+function loadGoogleIdentity() {
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+  if (loadGoogleIdentity.promise) return loadGoogleIdentity.promise;
+  loadGoogleIdentity.promise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => { loadGoogleIdentity.promise = null; reject(new Error("Could not load Google sign-in. Check your connection.")); };
+    document.head.appendChild(script);
+  });
+  return loadGoogleIdentity.promise;
+}
+
+function requestDriveToken(prompt) {
+  return new Promise((resolve, reject) => {
+    if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
+      loadGoogleIdentity().catch(() => {});
+      reject(new Error("Google sign-in is still loading. Tap again in a moment."));
+      return;
+    }
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: driveClientId(),
+      scope: DRIVE_SCOPE,
+      callback: (response) => {
+        if (response.error) {
+          reject(new Error(response.error_description || response.error));
+          return;
+        }
+        driveToken = { value: response.access_token, expires: Date.now() + (Number(response.expires_in || 3600) - 60) * 1000 };
+        resolve(driveToken.value);
+      },
+      error_callback: (error) => reject(new Error(error && error.type === "popup_closed" ? "Google sign-in was closed before finishing." : `Google sign-in failed${error && error.type ? `: ${error.type}` : ""}.`))
+    });
+    client.requestAccessToken({ prompt: prompt || "" });
+  });
+}
+
+// Must be called first in a tap handler so the browser allows the sign-in popup.
+function ensureDriveToken() {
+  if (!driveClientId()) return Promise.reject(new Error("Add your Google OAuth client ID first (see the setup steps below)."));
+  if (driveTokenValid()) return Promise.resolve(driveToken.value);
+  return requestDriveToken("");
+}
+
+async function driveRequest(url, options) {
+  const response = await fetch(url, { ...options, headers: { ...(options && options.headers), Authorization: `Bearer ${driveToken.value}` } });
+  if (response.status === 401) {
+    driveToken = null;
+    renderDriveStatus();
+    throw new Error("Google session expired. Tap the button again to sign in.");
+  }
+  return response;
+}
+
+async function findDriveFile() {
+  const fields = "id,name,modifiedTime,trashed";
+  const hint = driveFileIdHint();
+  if (hint) {
+    const direct = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(hint)}?fields=${fields}`);
+    if (direct.ok) {
+      const meta = await direct.json();
+      if (!meta.trashed) return meta;
+    }
+  }
+  const query = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+  const response = await driveRequest(`https://www.googleapis.com/drive/v3/files?q=${query}&orderBy=modifiedTime desc&pageSize=1&fields=files(${fields})`);
+  if (!response.ok) throw new Error(`Google Drive search failed (HTTP ${response.status}).`);
+  const data = await response.json();
+  return data.files && data.files.length ? data.files[0] : null;
+}
+
+async function downloadDriveBackup(fileId) {
+  const response = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+  if (!response.ok) throw new Error(`Could not read the Drive file (HTTP ${response.status}).`);
+  return response.json();
+}
+
+async function uploadDriveBackup(fileId, backup) {
+  const body = JSON.stringify(backup, null, 2);
+  if (fileId) {
+    const response = await driveRequest(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,modifiedTime`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body
+    });
+    if (!response.ok) throw new Error(`Could not update the Drive file (HTTP ${response.status}).`);
+    return response.json();
+  }
+  const boundary = `progress${Date.now()}`;
+  const metadata = JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: "application/json" });
+  const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+  const response = await driveRequest("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime", {
+    method: "POST",
+    headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+    body: multipart
+  });
+  if (!response.ok) throw new Error(`Could not create the Drive file (HTTP ${response.status}).`);
+  return response.json();
+}
+
+function formatStamp(stamp) {
+  const date = new Date(stamp);
+  return Number.isNaN(date.getTime()) ? "unknown time" : date.toLocaleString();
+}
+
+function renderDriveStatus(extra) {
+  const status = $("#drive-status");
+  if (!status) return;
+  const hasClient = Boolean(driveClientId());
+  const signedIn = driveTokenValid();
+  $("#drive-client-id").value = driveState.clientId || driveConfig.clientId || "";
+  $("#drive-autosave").checked = Boolean(driveState.autosave);
+  const parts = [];
+  if (!hasClient) parts.push("Not set up: add your Google OAuth client ID below.");
+  else parts.push(signedIn ? "Signed in to Google Drive for this session." : "Not signed in. Tap Save or Load to sign in with Google.");
+  if (driveState.lastSavedAt) parts.push(`Last synced from this device: ${formatStamp(driveState.lastSavedAt)}.`);
+  if (extra) parts.push(extra);
+  status.textContent = parts.join(" ");
+  const link = $("#drive-open");
+  const fileId = driveFileIdHint();
+  link.hidden = !fileId;
+  if (fileId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+  $("#drive-signout").hidden = !signedIn;
+}
+
+async function saveToDrive(manual) {
+  if (driveBusy) return;
+  driveBusy = true;
+  try {
+    await ensureDriveToken();
+    renderDriveStatus("Saving...");
+    const meta = await findDriveFile();
+    if (meta) {
+      const remote = await downloadDriveBackup(meta.id);
+      const remoteStamp = (remote && remote.updatedAt) || meta.modifiedTime || "";
+      const localStamp = appState.updatedAt || "";
+      const hasLocal = Object.keys(appState.items).length > 0;
+      if (remoteStamp && remoteStamp !== driveState.lastRemoteStamp && remoteStamp > localStamp && hasLocal) {
+        if (!manual) {
+          renderDriveStatus("Drive has newer progress from another device. Tap Load from Drive to review it.");
+          return;
+        }
+        if (!window.confirm(`Google Drive has newer progress (${formatStamp(remoteStamp)}) than this device. Overwrite Drive with this device's progress?\n\nChoose Cancel and tap Load from Drive to keep the Drive version.`)) {
+          renderDriveStatus("Save cancelled. Drive was not changed.");
+          return;
+        }
+      }
+    }
+    const backup = buildBackup();
+    const saved = await uploadDriveBackup(meta ? meta.id : "", backup);
+    driveState.fileId = saved.id;
+    driveState.lastRemoteStamp = backup.updatedAt;
+    driveState.lastSavedAt = new Date().toISOString();
+    persistDriveState();
+    renderDriveStatus("Saved to Google Drive.");
+    if (manual) showMessage("Progress saved to Google Drive. Open the app on any device and tap Load from Drive.");
+  } catch (error) {
+    renderDriveStatus();
+    if (manual) showMessage(error.message, true);
+  } finally {
+    driveBusy = false;
+  }
+}
+
+async function loadFromDrive() {
+  if (driveBusy) return;
+  driveBusy = true;
+  try {
+    await ensureDriveToken();
+    renderDriveStatus("Loading...");
+    const meta = await findDriveFile();
+    if (!meta) {
+      renderDriveStatus("No saved progress found in Google Drive yet. Tap Save to Drive first.");
+      showMessage("No saved progress found in Google Drive yet.", true);
+      return;
+    }
+    const remote = await downloadDriveBackup(meta.id);
+    const remoteStamp = (remote && remote.updatedAt) || meta.modifiedTime || "";
+    const hasLocal = Object.keys(appState.items).length > 0;
+    if (hasLocal && (appState.updatedAt || "") > remoteStamp
+      && !window.confirm(`This device has newer progress (${formatStamp(appState.updatedAt)}) than Google Drive (${formatStamp(remoteStamp)}). Replace this device's progress with the Drive version?`)) {
+      renderDriveStatus("Load cancelled. This device was not changed.");
+      return;
+    }
+    const count = applyBackup(remote, { keepReminders: true, stamp: remoteStamp || new Date().toISOString() });
+    driveState.fileId = meta.id;
+    driveState.lastRemoteStamp = remoteStamp;
+    driveState.lastSavedAt = new Date().toISOString();
+    persistDriveState();
+    renderDriveStatus("Loaded the latest progress from Google Drive.");
+    showMessage(`Loaded ${count} topic records from Google Drive.`);
+  } catch (error) {
+    renderDriveStatus();
+    showMessage(error.message, true);
+  } finally {
+    driveBusy = false;
+  }
+}
+
+function scheduleDriveSave() {
+  if (!driveState.autosave || !driveTokenValid()) return;
+  window.clearTimeout(driveSaveTimer);
+  driveSaveTimer = window.setTimeout(() => saveToDrive(false), 4000);
+}
+
+function signOutDrive() {
+  if (driveToken && window.google && window.google.accounts) window.google.accounts.oauth2.revoke(driveToken.value, () => {});
+  driveToken = null;
+  renderDriveStatus("Signed out. Your Drive file was not deleted.");
+}
+
+async function initDriveSync() {
+  loadDriveState();
+  try {
+    const response = await fetch("./sync-config.json", { cache: "no-cache" });
+    if (response.ok) {
+      const config = await response.json();
+      driveConfig = { clientId: String(config.googleClientId || ""), fileId: String(config.driveFileId || "") };
+    }
+  } catch (error) { /* config is optional */ }
+  renderDriveStatus();
+  if (driveClientId()) loadGoogleIdentity().catch(() => {});
 }
 
 function bindEvents() {
@@ -1279,6 +1554,20 @@ function bindEvents() {
       writeSavedState();
     }
   });
+  $("#drive-save").addEventListener("click", () => saveToDrive(true));
+  $("#drive-quick-save").addEventListener("click", () => saveToDrive(true));
+  $("#drive-load").addEventListener("click", loadFromDrive);
+  $("#drive-signout").addEventListener("click", signOutDrive);
+  $("#drive-autosave").addEventListener("change", (event) => {
+    driveState.autosave = event.target.checked;
+    persistDriveState();
+  });
+  $("#drive-client-id").addEventListener("change", (event) => {
+    driveState.clientId = event.target.value.trim();
+    persistDriveState();
+    renderDriveStatus();
+    if (driveClientId()) loadGoogleIdentity().catch(() => {});
+  });
   $("#export-backup").addEventListener("click", exportBackup);
   $("#export-csv").addEventListener("click", exportCsv);
   $("#import-backup").addEventListener("change", async (event) => {
@@ -1354,6 +1643,7 @@ async function startApp() {
     readSavedState();
     bindEvents();
     renderAll();
+    initDriveSync();
     $("#save-indicator").textContent = "Saved only on this device";
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./service-worker.js")
