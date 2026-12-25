@@ -1,4 +1,4 @@
-const CACHE_NAME = "ai-career-progress-v13";
+const CACHE_NAME = "ai-career-progress-v14";
 const APP_FILES = [
   "./",
   "./index.html",

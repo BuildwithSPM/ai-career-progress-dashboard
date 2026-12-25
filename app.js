@@ -143,7 +143,19 @@ function buildItems() {
   const additional = roadmap.additional_topics.map((topic) => ({ ...topic, kind: "additional" }));
   const crossCutting = roadmap.cross_cutting.map((topic) => ({ ...topic, kind: "cross" }));
   const projects = roadmap.projects.map((topic) => ({ ...topic, kind: "project" }));
-  items = [...scaler, ...additional, ...crossCutting, ...projects];
+  // Interleave role items right after the Scaler topic they build on.
+  const anchored = new Map();
+  const tail = [];
+  [...additional, ...crossCutting, ...projects].forEach((item) => {
+    const anchor = item.kind === "additional" ? item.parent : item.kind === "cross" ? item.introduced_at : item.start_after;
+    if (anchor && scaler.some((topic) => topic.id === anchor)) {
+      if (!anchored.has(anchor)) anchored.set(anchor, []);
+      anchored.get(anchor).push(item);
+    } else {
+      tail.push(item);
+    }
+  });
+  items = [...scaler.flatMap((topic) => [topic, ...(anchored.get(topic.id) || [])]), ...tail];
   itemById = new Map(items.map((item) => [item.id, item]));
   pathByTopic = new Map((roadmap.career_path_map || []).map((entry) => [entry.scaler_topic_id, entry]));
 }
