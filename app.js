@@ -751,6 +751,26 @@ function renderTopicCard(item) {
   </article>`;
 }
 
+function renderTopicRow(item) {
+  const state = progressFor(item.id);
+  const eligibility = eligibilityFor(item);
+  const status = state["Status"];
+  const done = status === "Implemented" || status === "Reviewed";
+  return `<button class="topic-row" type="button" data-open-topic="${escapeHtml(item.id)}">
+    <span class="topic-row-main"><strong>${escapeHtml(item.id)} - ${escapeHtml(item.name)}</strong><span class="topic-meta"><span class="badge">${escapeHtml(topicKindLabel(item))}</span></span></span>
+    <span class="topic-row-side"><span class="status-chip${done ? " is-done" : ""}">${escapeHtml(status)}</span><span class="lock-chip${eligibility.unlocked ? "" : " is-locked"}">${eligibility.unlocked ? "Unlocked" : "Locked"}</span></span>
+  </button>`;
+}
+
+function openTopicDetail(id) {
+  const item = itemById.get(id);
+  if (!item) return;
+  $("#topic-dialog-body").innerHTML = renderTopicCard(item);
+  const dialog = $("#topic-dialog");
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 function renderTopics() {
   if (!roadmap) return;
   const role = $("#path-select").value;
@@ -765,7 +785,7 @@ function renderTopics() {
     return !query || haystack.includes(query);
   });
   $("#visible-count").textContent = visible.length > topicLimit ? `${topicLimit} of ${visible.length}` : String(visible.length);
-  $("#topic-list").innerHTML = visible.slice(0, topicLimit).map(renderTopicCard).join("");
+  $("#topic-list").innerHTML = visible.slice(0, topicLimit).map(renderTopicRow).join("");
   $("#load-more").hidden = visible.length <= topicLimit;
   $("#empty-state").hidden = visible.length !== 0;
 }
@@ -1276,26 +1296,32 @@ function bindEvents() {
     if (/^[SAXP]\d{3}$/.test(id)) {
       $("#topic-search").value = id;
       switchView("topics");
-      window.setTimeout(() => {
-        const card = $(`#item-${id}`);
-        if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 50);
+      openTopicDetail(id);
     } else {
       switchView("freelance");
     }
   });
-  $("#topic-list").addEventListener("change", (event) => {
+  $("#topic-list").addEventListener("click", (event) => {
+    const row = event.target.closest("[data-open-topic]");
+    if (row) openTopicDetail(row.dataset.openTopic);
+  });
+  $("#close-topic").addEventListener("click", () => $("#topic-dialog").close());
+  $("#topic-dialog").addEventListener("click", (event) => {
+    if (event.target === $("#topic-dialog")) $("#topic-dialog").close();
+  });
+  const topicDialogBody = $("#topic-dialog-body");
+  topicDialogBody.addEventListener("change", (event) => {
     const target = event.target;
     if (target.dataset.itemId && target.dataset.field) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
-      if (target.dataset.field === "Status") renderTopics();
+      renderTopics();
     }
   });
-  $("#topic-list").addEventListener("click", (event) => {
+  topicDialogBody.addEventListener("click", (event) => {
     const button = event.target.closest("[data-prompt-item-id]");
     if (button) openPrompt(button.dataset.promptItemId, "");
   });
-  $("#topic-list").addEventListener("input", (event) => {
+  topicDialogBody.addEventListener("input", (event) => {
     const target = event.target;
     if (target.dataset.itemId && target.dataset.field && ["Remarks", "Implementation evidence"].includes(target.dataset.field)) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
