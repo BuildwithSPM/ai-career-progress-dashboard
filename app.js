@@ -1,6 +1,13 @@
 const STORAGE_KEY = "ai-career-progress-v1";
 const STATUS_ORDER = ["Not Started", "Attended", "In Progress", "Practised", "Implemented", "Reviewed", "On Hold"];
-const DEPTH_ORDER = ["L0", "L1", "L2", "L3", "L4"];
+const DEPTH_MEANING = {
+  L0: "Not started",
+  L1: "Awareness: know what it is and when to use it",
+  L2: "Working: use it with guidance",
+  L3: "Independent: build, test, troubleshoot",
+  L4: "Architect: choose and defend trade-offs"
+};
+const DEPTH_ORDER = Object.keys(DEPTH_MEANING);
 const STAGE_STATUS = ["Not Started", "Planning", "Active", "Completed"];
 const STAGE_GATES = {
   F0: [],
@@ -23,7 +30,6 @@ const DEFAULT_PROGRESS = {
   "Remarks": ""
 };
 
-const DASHBOARD_URL = "https://buildwithspm.github.io/ai-career-progress-dashboard/";
 const ROLE_KEYS = ["arch", "pm", "freelance"];
 const DEFAULT_REMINDERS = { roles: ["arch", "pm", "freelance"], days: [1, 2, 3, 4, 5], time: "19:00", minutes: 60, weeks: 4, notify: false, lastNotice: "" };
 
@@ -195,7 +201,7 @@ function statusOptions(selected) {
 }
 
 function depthOptions(selected) {
-  return DEPTH_ORDER.map((depth) => `<option value="${depth}" ${depth === selected ? "selected" : ""}>${depth}</option>`).join("");
+  return DEPTH_ORDER.map((depth) => `<option value="${depth}" ${depth === selected ? "selected" : ""}>${depth}: ${DEPTH_MEANING[depth]}</option>`).join("");
 }
 
 function stageStatusOptions(selected, locked) {
@@ -823,237 +829,10 @@ function setItemField(id, field, value) {
   appState.items[id] = current;
   writeSavedState();
   updateDashboard();
-  if (field === "Status") notifyFocus(false);
 }
 
 function reminderRoles() {
   return appState.preferences.reminders.roles;
-}
-
-function focusSignature() {
-  return reminderRoles().map((role) => {
-    const item = nextFocusItem(role);
-    return item ? item.id : "done";
-  }).join("|");
-}
-
-function focusNotificationBody() {
-  const groups = [];
-  reminderRoles().forEach((role) => {
-    const item = nextFocusItem(role);
-    const key = item ? item.id : "done";
-    const group = groups.find((entry) => entry.key === key);
-    if (group) group.roles.push(role);
-    else groups.push({ key, item, roles: [role] });
-  });
-  const lines = groups.map(({ item, roles }) => `${roles.map(displayRole).join(" + ")}: ${item ? `${item.id} ${item.name}` : "core path complete"}`);
-  const project = nextProjectFor(reminderRoles().find((role) => role !== "freelance") || "arch");
-  if (project) lines.push(`Project: ${project.id} ${project.name}`);
-  return lines.join("\n");
-}
-
-function notificationSupportText() {
-  if (!("Notification" in window)) {
-    return "Notifications are not available here. On iPhone (iOS 16.4+), open the app from its Home Screen icon, not from Safari or the GitHub app.";
-  }
-  if (Notification.permission === "denied") return "Notifications are blocked. Allow them in iPhone Settings > Notifications > AI Career Progress.";
-  if (Notification.permission === "granted" && appState.preferences.reminders.notify) return "On: you get today's focus when you open the app and an update when your next topic changes.";
-  return "Off. Tap Enable to get your next-focus notification when you open the app.";
-}
-
-async function showFocusNotification(title) {
-  const options = { body: focusNotificationBody(), tag: "next-focus", icon: "./icon.svg", data: { url: DASHBOARD_URL } };
-  if ("serviceWorker" in navigator) {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) {
-      await registration.showNotification(title, options);
-      return;
-    }
-  }
-  new Notification(title, options);
-}
-
-async function notifyFocus(force) {
-  const reminders = appState.preferences.reminders;
-  if (!reminders.notify || !("Notification" in window) || Notification.permission !== "granted") return;
-  const today = icsDate(new Date()).slice(0, 8);
-  const signature = focusSignature();
-  const [lastDay, lastSignature] = reminders.lastNotice.split("#");
-  if (!force && lastDay === today && lastSignature === signature) return;
-  const title = !force && lastDay === today ? "Next focus updated" : "Today's AI career focus";
-  try {
-    await showFocusNotification(title);
-    reminders.lastNotice = `${today}#${signature}`;
-    writeSavedState();
-  } catch (error) {
-    showMessage(`Could not show a notification: ${error.message}`, true);
-  }
-}
-
-async function enableNotifications() {
-  if (!("Notification" in window)) {
-    renderReminderSettings();
-    showMessage(notificationSupportText(), true);
-    return;
-  }
-  const permission = await Notification.requestPermission();
-  appState.preferences.reminders.notify = permission === "granted";
-  writeSavedState();
-  renderReminderSettings();
-  if (permission === "granted") {
-    await notifyFocus(true);
-    showMessage("Notifications are on. A test notification with your next focus was sent.");
-  } else {
-    showMessage(notificationSupportText(), true);
-  }
-}
-
-function disableNotifications() {
-  appState.preferences.reminders.notify = false;
-  writeSavedState();
-  renderReminderSettings();
-  showMessage("App notifications turned off. Calendar reminders you already added are not changed.");
-}
-
-function renderReminderSettings() {
-  const reminders = appState.preferences.reminders;
-  $$("[data-reminder-role]").forEach((input) => { input.checked = reminders.roles.includes(input.value); });
-  $$("[data-reminder-day]").forEach((input) => { input.checked = reminders.days.includes(Number(input.value)); });
-  $("#reminder-time").value = reminders.time;
-  $("#reminder-minutes").value = String(reminders.minutes);
-  $("#reminder-weeks").value = String(reminders.weeks);
-  $("#notification-status").textContent = notificationSupportText();
-  const on = reminders.notify && "Notification" in window && Notification.permission === "granted";
-  $("#enable-notifications").hidden = on;
-  $("#disable-notifications").hidden = !on;
-}
-
-function readReminderForm() {
-  const roles = $$("[data-reminder-role]").filter((input) => input.checked).map((input) => input.value);
-  const days = $$("[data-reminder-day]").filter((input) => input.checked).map((input) => Number(input.value));
-  appState.preferences = normalizePreferences({
-    ...appState.preferences,
-    reminders: {
-      ...appState.preferences.reminders,
-      roles: roles.length ? roles : appState.preferences.reminders.roles,
-      days: days.length ? days : appState.preferences.reminders.days,
-      time: $("#reminder-time").value,
-      minutes: $("#reminder-minutes").value,
-      weeks: $("#reminder-weeks").value
-    }
-  });
-  writeSavedState();
-  renderReminderSettings();
-  updateDashboard();
-}
-
-function icsText(value) {
-  return String(value).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-}
-
-function icsFold(line) {
-  const parts = [];
-  let rest = line;
-  while (rest.length > 72) {
-    parts.push(rest.slice(0, 72));
-    rest = ` ${rest.slice(72)}`;
-  }
-  parts.push(rest);
-  return parts.join("\r\n");
-}
-
-function icsDate(date) {
-  const pad = (number) => String(number).padStart(2, "0");
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
-}
-
-function reminderSessions(now) {
-  const reminders = appState.preferences.reminders;
-  const [hour, minute] = reminders.time.split(":").map(Number);
-  const sessions = [];
-  for (let offset = 0; offset < reminders.weeks * 7; offset += 1) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute);
-    if (start > now && reminders.days.includes(start.getDay())) sessions.push(start);
-  }
-  return sessions;
-}
-
-function buildStudyCalendar() {
-  const now = new Date();
-  const reminders = appState.preferences.reminders;
-  const sessions = reminderSessions(now);
-  if (!sessions.length) throw new Error("Choose at least one study day.");
-  const plan = upcomingSessions(reminders.roles, sessions.length);
-  const stage = nextFreelanceStage();
-  const stamp = `${now.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//BuildwithSPM//AI Career Progress//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
-    "X-WR-CALNAME:AI Career Study Plan"
-  ];
-  sessions.forEach((start, index) => {
-    const end = new Date(start.getTime() + reminders.minutes * 60000);
-    const focus = plan[index] || reminders.roles.map((role) => [role, null]);
-    const groups = [];
-    focus.forEach(([role, item]) => {
-      const key = item ? item.id : "done";
-      const group = groups.find((entry) => entry.key === key);
-      if (group) group.roles.push(role);
-      else groups.push({ key, item, roles: [role] });
-    });
-    const topics = groups.filter((group) => group.item);
-    const summary = topics.length
-      ? `Study ${topics.map((group) => `${group.item.id} ${group.item.name}`).join(" + ")}`
-      : "AI career study: role extras and projects";
-    const details = groups.map(({ item, roles }) => {
-      const who = roles.map(displayRole).join(", ");
-      if (!item) return `${who}: core path complete - review role extras and projects.`;
-      const why = item.kind === "additional" ? item.what : item.practice;
-      return `${who}: ${item.id} ${item.name} (${item.kind === "additional" ? "role skill" : "Scaler topic"})${why ? `\n  Practice: ${why}` : ""}`;
-    });
-    if (reminders.roles.includes("freelance") && stage) details.push(`Freelance stage: ${stage.id} ${stage.name}`);
-    const project = nextProjectFor(reminders.roles.find((role) => role !== "freelance") || "arch");
-    if (project) details.push(`Enterprise project reminder: ${project.id} ${project.name} (start after ${project.start_after})`);
-    details.push("", `After the session, update your status in the dashboard: ${DASHBOARD_URL}`, `Plan generated ${now.toLocaleDateString()} assuming each topic is practised in its session. Re-create this plan if you fall behind or move ahead.`);
-    lines.push(
-      "BEGIN:VEVENT",
-      `UID:${icsDate(start)}-${reminders.roles.join("-")}@ai-career-progress-dashboard`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${icsDate(start)}`,
-      `DTEND:${icsDate(end)}`,
-      icsFold(`SUMMARY:${icsText(summary)}`),
-      icsFold(`DESCRIPTION:${icsText(details.join("\n"))}`),
-      `URL:${DASHBOARD_URL}`,
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      icsFold(`DESCRIPTION:${icsText(summary)}`),
-      "TRIGGER:-PT10M",
-      "END:VALARM",
-      "END:VEVENT"
-    );
-  });
-  lines.push("END:VCALENDAR");
-  return { text: `${lines.join("\r\n")}\r\n`, count: sessions.length };
-}
-
-async function exportStudyCalendar(share) {
-  try {
-    const calendar = buildStudyCalendar();
-    const filename = "AI_Career_Study_Plan.ics";
-    if (share) {
-      const file = new File([calendar.text], filename, { type: "text/calendar" });
-      if (!navigator.canShare || !navigator.canShare({ files: [file] })) throw new Error("File sharing is not supported in this browser. Use Add to Calendar instead.");
-      await navigator.share({ files: [file], title: "AI Career Study Plan" });
-    } else {
-      saveDownload(filename, calendar.text, "text/calendar;charset=utf-8");
-    }
-    showMessage(`Created ${calendar.count} study reminders with your next topics. On iPhone, tap Add All to put them in Calendar.`);
-  } catch (error) {
-    if (error.name !== "AbortError") showMessage(`Could not create calendar reminders: ${error.message}`, true);
-  }
 }
 
 function saveDownload(filename, content, type) {
@@ -1592,25 +1371,6 @@ function bindEvents() {
     showMessage("Progress cleared from this browser.");
   });
   $("#prompt-role").addEventListener("change", refreshPrompt);
-  $("#reminder-form").addEventListener("change", readReminderForm);
-  $("#enable-notifications").addEventListener("click", enableNotifications);
-  $("#disable-notifications").addEventListener("click", disableNotifications);
-  $("#test-notification").addEventListener("click", async () => {
-    if (!appState.preferences.reminders.notify || !("Notification" in window) || Notification.permission !== "granted") {
-      showMessage("Turn on notifications first. On iPhone, open the app from its Home Screen icon.", true);
-      return;
-    }
-    await notifyFocus(true);
-  });
-  $("#calendar-download").addEventListener("click", () => exportStudyCalendar(false));
-  $("#calendar-share").addEventListener("click", () => exportStudyCalendar(true));
-  $("#open-reminders").addEventListener("click", () => {
-    switchView("backup");
-    window.setTimeout(() => $("#reminders-panel").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") notifyFocus(false);
-  });
   $("#close-prompt").addEventListener("click", () => $("#prompt-dialog").close());
   $("#copy-prompt").addEventListener("click", copyPrompt);
   window.addEventListener("beforeinstallprompt", (event) => {
@@ -1631,7 +1391,6 @@ function renderAll() {
   updateDashboard();
   renderTopics();
   renderFreelance();
-  renderReminderSettings();
 }
 
 async function startApp() {
@@ -1648,7 +1407,6 @@ async function startApp() {
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./service-worker.js")
         .then(() => navigator.serviceWorker.ready)
-        .then(() => notifyFocus(false))
         .catch((error) => {
           $("#offline-status").textContent = `Offline setup failed: ${error.message}`;
         });

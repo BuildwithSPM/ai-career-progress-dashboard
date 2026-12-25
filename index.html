@@ -117,7 +117,6 @@
             <p class="eyebrow">Concentrate next</p>
             <h2>Next focus for each target role</h2>
           </div>
-          <button id="open-reminders" class="button button-secondary" type="button">Set reminders</button>
         </div>
         <ul id="focus-list" class="focus-list"></ul>
       </section>
@@ -248,63 +247,6 @@
             <li>JSON backups still work as a manual fallback; keep them private.</li>
           </ul>
           <button id="clear-progress" class="button button-danger" type="button">Clear progress on this device</button>
-        </article>
-        <article id="reminders-panel" class="panel reminders-panel">
-          <h3>Study reminders and notifications</h3>
-          <p class="muted">Reminders name the next topic to study for each target role you select. They are created on this phone from your saved progress, which is never uploaded.</p>
-          <form id="reminder-form" class="reminder-form" onsubmit="return false">
-            <fieldset>
-              <legend>Target roles</legend>
-              <label class="check-chip"><input type="checkbox" data-reminder-role value="arch"> AI Architect</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-role value="pm"> AI Product Manager</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-role value="freelance"> Freelancing</label>
-            </fieldset>
-            <fieldset>
-              <legend>Study days</legend>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="1"> Mon</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="2"> Tue</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="3"> Wed</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="4"> Thu</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="5"> Fri</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="6"> Sat</label>
-              <label class="check-chip"><input type="checkbox" data-reminder-day value="0"> Sun</label>
-            </fieldset>
-            <div class="reminder-fields">
-              <label class="path-picker">Start time
-                <input id="reminder-time" type="time" required>
-              </label>
-              <label class="path-picker">Session length
-                <select id="reminder-minutes">
-                  <option value="30">30 min</option>
-                  <option value="45">45 min</option>
-                  <option value="60">1 hour</option>
-                  <option value="90">1.5 hours</option>
-                  <option value="120">2 hours</option>
-                </select>
-              </label>
-              <label class="path-picker">Plan length
-                <select id="reminder-weeks">
-                  <option value="1">1 week</option>
-                  <option value="2">2 weeks</option>
-                  <option value="4">4 weeks</option>
-                  <option value="8">8 weeks</option>
-                </select>
-              </label>
-            </div>
-          </form>
-          <h4>1. Calendar reminders (work when the app is closed)</h4>
-          <p class="muted">Each session gets the next topic per role and an alert 10 minutes before. If you fall behind or move ahead, delete the old events and create a new plan.</p>
-          <div class="button-row">
-            <button id="calendar-download" class="button button-primary" type="button">Add to Calendar</button>
-            <button id="calendar-share" class="button button-secondary" type="button">Share .ics file</button>
-          </div>
-          <h4>2. App notifications (iPhone: Home Screen app, iOS 16.4+)</h4>
-          <p id="notification-status" class="muted" role="status"></p>
-          <div class="button-row">
-            <button id="enable-notifications" class="button button-primary" type="button">Enable notifications</button>
-            <button id="disable-notifications" class="button button-secondary" type="button" hidden>Turn off notifications</button>
-            <button id="test-notification" class="button button-secondary" type="button">Send test</button>
-          </div>
         </article>
       </div>
     </section>

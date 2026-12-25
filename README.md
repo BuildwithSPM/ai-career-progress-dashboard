@@ -11,7 +11,7 @@ A mobile-friendly PWA for tracking Scaler learning, AI Solution Architect and AI
 - The dashboard shows progress by role and enrollment track, recommends a next step, and explains the eligibility criteria for role-specific topics.
 - Scaler topics are never locked. Advanced enrollment omits M01/M02 from the class progress bar, but those topics remain available for self-study and can be prerequisites for role skills.
 - Every topic card has a full, editable, copy-ready GPT tutor prompt tailored to that topic, the selected role, prerequisites, practice evidence, and related projects.
-- **Next focus and reminders:** the dashboard shows the next topic for AI Architect, AI Product Manager, and Freelancing. In **Backup & settings**, choose roles, days, and time, then tap **Add to Calendar** to get calendar alerts that name the topic for each session. On iPhone (iOS 16.4+), open the Home Screen app and tap **Enable notifications** to get today's focus when you open it and an update when your next topic changes. Notifications cannot arrive while the app is closed; calendar alerts can.
+- **Next focus:** the dashboard shows the next topic for AI Architect, AI Product Manager, and Freelancing. Learning depth levels: L1 Awareness, L2 Working (with guidance), L3 Independent (build and troubleshoot), L4 Architect (choose and defend trade-offs).
 - Enterprise-style projects are portfolio simulations, not live production experience. The project briefs explain the supervised internal/client-pilot evidence needed to demonstrate real workplace delivery.
 
 ## Privacy and progress
