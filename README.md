@@ -4,7 +4,7 @@ A mobile-friendly PWA for tracking Scaler learning, AI Solution Architect and AI
 
 ## Use on GitHub Pages
 
-After GitHub Pages is enabled for the repository, open the published HTTPS URL on your phone and choose **Add to Home Screen** or **Install app**.
+[Open the live dashboard](https://buildwithspm.github.io/ai-career-progress-dashboard/) on your phone, then choose **Add to Home Screen** or **Install app**.
 
 ## Learning workflow
 
