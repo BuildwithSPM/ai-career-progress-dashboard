@@ -751,26 +751,30 @@ function renderTopicCard(item) {
   </article>`;
 }
 
+const expandedTopics = new Set();
+
 function renderTopicRow(item) {
   const state = progressFor(item.id);
   const eligibility = eligibilityFor(item);
   const status = state["Status"];
   const done = status === "Implemented" || status === "Reviewed";
-  return `<button class="topic-row" type="button" data-open-topic="${escapeHtml(item.id)}">
-    <span class="topic-row-main"><strong>${escapeHtml(item.id)} - ${escapeHtml(item.name)}</strong><span class="topic-meta"><span class="badge">${escapeHtml(topicKindLabel(item))}</span></span></span>
-    <span class="topic-row-side"><span class="status-chip${done ? " is-done" : ""}">${escapeHtml(status)}</span><span class="lock-chip${eligibility.unlocked ? "" : " is-locked"}">${eligibility.unlocked ? "Unlocked" : "Locked"}</span></span>
-  </button>`;
+  const open = expandedTopics.has(item.id);
+  return `<div class="topic-item${open ? " is-open" : ""}">
+    <button class="topic-row" type="button" data-open-topic="${escapeHtml(item.id)}" aria-expanded="${open}">
+      <span class="topic-row-main"><strong>${escapeHtml(item.id)} - ${escapeHtml(item.name)}</strong><span class="topic-meta"><span class="badge">${escapeHtml(topicKindLabel(item))}</span></span></span>
+      <span class="topic-row-side"><span class="status-chip${done ? " is-done" : ""}">${escapeHtml(status)}</span><span class="lock-chip${eligibility.unlocked ? "" : " is-locked"}">${eligibility.unlocked ? "Unlocked" : "Locked"}</span><span class="row-caret" aria-hidden="true">${open ? "\u25B2" : "\u25BC"}</span></span>
+    </button>
+    ${open ? `<div class="topic-expanded">${renderTopicCard(item)}</div>` : ""}
+  </div>`;
 }
 
 function openTopicDetail(id) {
-  const item = itemById.get(id);
-  if (!item) return;
-  $("#topic-dialog-body").innerHTML = renderTopicCard(item);
-  const dialog = $("#topic-dialog");
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+  if (!itemById.has(id)) return;
+  expandedTopics.add(id);
+  renderTopics();
+  const row = document.querySelector(`[data-open-topic="${id}"]`);
+  if (row) row.scrollIntoView({ block: "start" });
 }
-
 function renderTopics() {
   if (!roadmap) return;
   const role = $("#path-select").value;
@@ -1301,33 +1305,33 @@ function bindEvents() {
       switchView("freelance");
     }
   });
-  $("#topic-list").addEventListener("click", (event) => {
+  const topicList = $("#topic-list");
+  topicList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-prompt-item-id]");
+    if (button) {
+      openPrompt(button.dataset.promptItemId, "");
+      return;
+    }
     const row = event.target.closest("[data-open-topic]");
-    if (row) openTopicDetail(row.dataset.openTopic);
+    if (!row) return;
+    const id = row.dataset.openTopic;
+    if (expandedTopics.has(id)) expandedTopics.delete(id);
+    else expandedTopics.add(id);
+    renderTopics();
   });
-  $("#close-topic").addEventListener("click", () => $("#topic-dialog").close());
-  $("#topic-dialog").addEventListener("click", (event) => {
-    if (event.target === $("#topic-dialog")) $("#topic-dialog").close();
-  });
-  const topicDialogBody = $("#topic-dialog-body");
-  topicDialogBody.addEventListener("change", (event) => {
+  topicList.addEventListener("change", (event) => {
     const target = event.target;
     if (target.dataset.itemId && target.dataset.field) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
       renderTopics();
     }
   });
-  topicDialogBody.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-prompt-item-id]");
-    if (button) openPrompt(button.dataset.promptItemId, "");
-  });
-  topicDialogBody.addEventListener("input", (event) => {
+  topicList.addEventListener("input", (event) => {
     const target = event.target;
     if (target.dataset.itemId && target.dataset.field && ["Remarks", "Implementation evidence"].includes(target.dataset.field)) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
     }
-  });
-  $("#freelance-stages").addEventListener("change", (event) => {
+  });  $("#freelance-stages").addEventListener("change", (event) => {
     const target = event.target;
     if (target.dataset.gateId) {
       appState.gates[target.dataset.gateId] = target.checked;
