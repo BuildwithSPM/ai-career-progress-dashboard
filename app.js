@@ -764,6 +764,12 @@ function renderTopicCard(item) {
 }
 
 const expandedTopics = new Set();
+const ROLE_TAGS = [["arch", "AS", "Solution Architect"], ["pm", "AP", "AI Product Manager"], ["freelance", "AF", "Freelancing"]];
+
+function roleTagsFor(item) {
+  if (item.kind === "scaler") return [];
+  return ROLE_TAGS.filter(([role]) => roleRelevant(item, role));
+}
 
 function renderTopicRow(item) {
   const state = progressFor(item.id);
@@ -773,7 +779,7 @@ function renderTopicRow(item) {
   const open = expandedTopics.has(item.id);
   return `<div class="topic-item${open ? " is-open" : ""}">
     <button class="topic-row" type="button" data-open-topic="${escapeHtml(item.id)}" aria-expanded="${open}">
-      <span class="topic-row-main"><strong>${escapeHtml(item.id)} - ${escapeHtml(item.name)}</strong><span class="topic-meta"><span class="badge">${escapeHtml(topicKindLabel(item))}</span></span></span>
+      <span class="topic-row-main"><strong>${escapeHtml(item.id)} - ${escapeHtml(item.name)}</strong><span class="topic-meta"><span class="badge">${escapeHtml(topicKindLabel(item))}</span>${roleTagsFor(item).map(([, code, label]) => `<span class="role-tag role-${code.toLowerCase()}" title="${label}">${code}</span>`).join("")}</span></span>
       <span class="topic-row-side"><span class="status-chip${done ? " is-done" : ""}">${escapeHtml(status)}</span><span class="lock-chip${eligibility.unlocked ? "" : " is-locked"}">${eligibility.unlocked ? "Unlocked" : "Locked"}</span><span class="row-caret" aria-hidden="true">${open ? "\u25B2" : "\u25BC"}</span></span>
     </button>
     ${open ? `<div class="topic-expanded">${renderTopicCard(item)}</div>` : ""}
@@ -797,7 +803,7 @@ function renderTopics() {
     if (!roleRelevant(item, role)) return false;
     if (kind !== "all" && item.kind !== kind) return false;
     if (status !== "all" && progressFor(item.id)["Status"] !== status) return false;
-    const haystack = `${item.id} ${item.name} ${topicKindLabel(item)} ${topicDescription(item)}`.toLowerCase();
+    const haystack = `${item.id} ${item.name} ${roleTagsFor(item).map((tag) => tag[1]).join(" ")} ${topicKindLabel(item)} ${topicDescription(item)}`.toLowerCase();
     return !query || haystack.includes(query);
   });
   $("#visible-count").textContent = visible.length > topicLimit ? `${topicLimit} of ${visible.length}` : String(visible.length);
