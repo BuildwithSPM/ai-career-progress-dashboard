@@ -376,7 +376,7 @@ input[type="time"] { min-height: 40px; width: 100%; padding: 8px 11px; border: 1
 .topic-expanded .topic-card { border: 0; box-shadow: none; }
 .row-caret { font-size: 11px; color: var(--muted, #5b6b70); }
 .role-tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: white; }
-.role-as { background: #1f6f78; }
-.role-ap { background: #8a4fbf; }
-.role-af { background: #c46a1b; }
+.role-asa { background: #1f6f78; }
+.role-apm { background: #8a4fbf; }
+.role-afl { background: #c46a1b; }
 .tag-legend { margin: 8px 0 0; font-size: 13px; color: var(--muted, #5b6b70); }

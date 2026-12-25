@@ -764,7 +764,7 @@ function renderTopicCard(item) {
 }
 
 const expandedTopics = new Set();
-const ROLE_TAGS = [["arch", "AS", "Solution Architect"], ["pm", "AP", "AI Product Manager"], ["freelance", "AF", "Freelancing"]];
+const ROLE_TAGS = [["arch", "ASA", "Solution Architect"], ["pm", "APM", "AI Product Manager"], ["freelance", "AFL", "Freelancing"]];
 
 function roleTagsFor(item) {
   if (item.kind === "scaler") return [];
