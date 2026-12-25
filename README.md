@@ -1,0 +1,32 @@
+# AI Career Progress Dashboard
+
+A mobile-friendly PWA for tracking Scaler learning, AI Solution Architect and AI Product Manager skills, enterprise-style portfolio simulations, and staged freelance readiness.
+
+## Use on GitHub Pages
+
+After GitHub Pages is enabled for the repository, open the published HTTPS URL on your phone and choose **Add to Home Screen** or **Install app**.
+
+## Learning workflow
+
+- The dashboard shows progress by role and enrollment track, recommends a next step, and explains the eligibility criteria for role-specific topics.
+- Scaler topics are never locked. Advanced enrollment omits M01/M02 from the class progress bar, but those topics remain available for self-study and can be prerequisites for role skills.
+- Every topic card has a full, editable, copy-ready GPT tutor prompt tailored to that topic, the selected role, prerequisites, practice evidence, and related projects.
+- Enterprise-style projects are portfolio simulations, not live production experience. The project briefs explain the supervised internal/client-pilot evidence needed to demonstrate real workplace delivery.
+
+## Privacy and progress
+
+- Progress is saved in this browser's local storage; the app does not upload it to GitHub or a server.
+- To move progress between devices, export a JSON backup on one device and restore it on the other.
+- Review a generated prompt before pasting it into a GPT service; it includes the selected topic and tracker status.
+- Never commit exported progress backups, private evidence links, client details, credentials, or employer-confidential data.
+- This public repository contains the generic roadmap and app code, not personal progress.
+
+## Run locally
+
+From this folder, run:
+
+```powershell
+python preview_server.py
+```
+
+Then open `http://localhost:8000`. The helper serves JavaScript with the correct MIME type for local service-worker testing.

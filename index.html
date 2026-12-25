@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123a45">
+  <meta name="description" content="Private, mobile-friendly AI career learning progress tracker.">
+  <title>AI Career Progress</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="AI Career Progress home">
+      <span class="brand-mark" aria-hidden="true">AI</span>
+      <span>AI Career Progress</span>
+    </a>
+    <div class="header-actions">
+      <span id="save-indicator" class="save-indicator" role="status">Loading roadmap...</span>
+      <button id="install-button" class="button button-quiet" type="button" hidden>Install app</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Your learning workspace</p>
+        <h1>Make progress you can prove.</h1>
+        <p class="hero-copy">Track Scaler topics, role-specific skills, portfolio evidence and freelance readiness in one place.</p>
+      </div>
+      <div class="hero-pickers">
+        <label class="path-picker" for="path-select">
+          <span>Focus path</span>
+          <select id="path-select">
+            <option value="arch">AI Solution / Technical Architect</option>
+            <option value="pm">AI Product Manager</option>
+            <option value="freelance">Freelancing</option>
+          </select>
+        </label>
+        <label class="path-picker" for="scaler-track">
+          <span>Scaler enrollment</span>
+          <select id="scaler-track">
+            <option value="advanced">Advanced (skip M01/M02 classes)</option>
+            <option value="beginner">Beginner (include M01/M02 classes)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab is-active" type="button" data-view="dashboard" aria-current="page">Dashboard</button>
+      <button class="tab" type="button" data-view="topics">Topics</button>
+      <button class="tab" type="button" data-view="freelance">Freelance path</button>
+      <button class="tab" type="button" data-view="backup">Backup & settings</button>
+    </nav>
+
+    <div id="app-message" class="message" role="status" aria-live="polite" hidden></div>
+
+    <section id="dashboard-view" class="view-section">
+      <div class="metrics-grid">
+        <article class="metric-card metric-primary">
+          <div class="metric-heading"><span id="progress-label">Architect path progress</span><strong id="progress-percent">0%</strong></div>
+          <progress id="path-progress" max="100" value="0" aria-label="Learning path completion"></progress>
+          <p id="progress-caption" class="muted">0 of 0 items implemented or reviewed</p>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">In progress</span>
+          <strong id="in-progress-count" class="metric-value">0</strong>
+          <span class="muted">topics or skills</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Practised</span>
+          <strong id="practised-count" class="metric-value">0</strong>
+          <span class="muted">ready for evidence review</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label" id="fourth-metric-label">Portfolio evidence</span>
+          <strong id="fourth-metric-count" class="metric-value">0</strong>
+          <span id="fourth-metric-caption" class="muted">projects implemented</span>
+        </article>
+      </div>
+      <p id="track-note" class="track-note"></p>
+
+      <div class="dashboard-grid">
+        <article class="panel next-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Recommended next</p>
+              <h2 id="next-heading">Loading your next step</h2>
+            </div>
+            <span id="next-id" class="id-chip"></span>
+          </div>
+          <p id="next-description" class="muted"></p>
+          <div id="next-eligibility" class="eligibility-box"></div>
+          <div id="next-related" class="related-list"></div>
+          <div id="project-reminder" class="project-reminder"></div>
+          <button id="open-next-topic" class="button button-primary" type="button">Open in topic list</button>
+        </article>
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Your current position</p>
+              <h2>Progress snapshot</h2>
+            </div>
+          </div>
+          <div id="status-breakdown" class="status-breakdown"></div>
+          <p class="privacy-note"><span aria-hidden="true">●</span> Your progress is saved only in this browser.</p>
+        </article>
+      </div>
+
+      <section class="panel gates-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Readiness checks</p>
+            <h2>Career gates</h2>
+          </div>
+          <a class="text-link" href="#freelance-view" data-open-view="freelance">View freelance stages</a>
+        </div>
+        <p class="muted">Mark a gate ready only after you have checked its evidence criteria. This is a self-check, not an automatic certification.</p>
+        <div id="gate-summary" class="gate-summary"></div>
+      </section>
+    </section>
+
+    <section id="topics-view" class="view-section" hidden>
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Learning map</p>
+          <h2>Topics and evidence</h2>
+          <p class="muted">Each Scaler topic shows related Architect, AI PM and freelance work. Update a status to save your progress.</p>
+        </div>
+        <div class="topic-count"><strong id="visible-count">0</strong><span>items shown</span></div>
+      </div>
+      <div class="filters panel">
+        <label class="search-field">Search topics
+          <input id="topic-search" type="search" placeholder="Try RAG, product discovery, S073..." autocomplete="off">
+        </label>
+        <label>Item type
+          <select id="type-filter">
+            <option value="all">All types</option>
+            <option value="scaler">Scaler topics</option>
+            <option value="additional">Additional skills</option>
+            <option value="cross">Cross-cutting</option>
+            <option value="project">Portfolio projects</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="status-filter">
+            <option value="all">Any status</option>
+            <option>Not Started</option>
+            <option>Attended</option>
+            <option>In Progress</option>
+            <option>Practised</option>
+            <option>Implemented</option>
+            <option>Reviewed</option>
+            <option>On Hold</option>
+          </select>
+        </label>
+      </div>
+      <div id="topic-list" class="topic-list"></div>
+      <button id="load-more" class="button button-secondary load-more" type="button" hidden>Show more topics</button>
+      <div id="empty-state" class="empty-state" hidden>
+        <h3>No matching items</h3>
+        <p>Try another search or clear a filter.</p>
+      </div>
+    </section>
+
+    <section id="freelance-view" class="view-section" hidden>
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Freelancing roadmap</p>
+          <h2>Start with evidence. Expand by stage.</h2>
+          <p class="muted">Your existing MBD services are separate from the AI stages. Each AI offer lists its prerequisites and client-facing proof.</p>
+        </div>
+      </div>
+      <div class="notice notice-warm">
+        Progress is local to this device. For cross-device use, export a backup on one device and import it on the other.
+      </div>
+      <div id="freelance-stages" class="stage-list"></div>
+    </section>
+
+    <section id="backup-view" class="view-section" hidden>
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Your data, your control</p>
+          <h2>Backup & settings</h2>
+          <p class="muted">Nothing is sent to GitHub or a server. Use a backup file to move progress between devices.</p>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <article class="panel">
+          <h3>Save or move progress</h3>
+          <p class="muted">JSON backup includes topic statuses, notes, evidence links, and gate/stage checks. CSV works with your workbook tracker.</p>
+          <div class="button-row">
+            <button id="export-backup" class="button button-primary" type="button">Download JSON backup</button>
+            <button id="export-csv" class="button button-secondary" type="button">Download progress CSV</button>
+          </div>
+          <label class="file-picker">Restore JSON backup
+            <input id="import-backup" type="file" accept="application/json,.json">
+          </label>
+          <label class="file-picker">Import workbook progress CSV
+            <input id="import-csv" type="file" accept="text/csv,.csv">
+          </label>
+          <p id="import-status" class="muted" role="status"></p>
+        </article>
+        <article class="panel">
+          <h3>How this app stores progress</h3>
+          <ul class="plain-list">
+            <li>Installed from GitHub Pages as a mobile-friendly PWA.</li>
+            <li>Progress stays in this browser's local storage; the app does not upload it.</li>
+            <li>For phone + computer, move your JSON backup manually between them.</li>
+            <li>Keep a backup somewhere private if your notes or evidence links are personal.</li>
+          </ul>
+          <button id="clear-progress" class="button button-danger" type="button">Clear progress on this device</button>
+        </article>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Based on the AI Career Roadmap workbook.</span>
+      <span id="offline-status">Offline-ready after first load.</span>
+    </footer>
+  </main>
+  <dialog id="prompt-dialog" class="prompt-dialog" aria-labelledby="prompt-title">
+    <div class="prompt-dialog-header">
+      <div>
+        <p class="eyebrow">Reusable tutor prompt</p>
+        <h2 id="prompt-title">Build a learning prompt</h2>
+      </div>
+      <button id="close-prompt" class="button button-quiet" type="button" aria-label="Close prompt builder">Close</button>
+    </div>
+    <label class="prompt-role-picker" for="prompt-role">Teach me for
+      <select id="prompt-role">
+        <option value="arch">AI Solution / Technical Architect</option>
+        <option value="pm">AI Product Manager</option>
+        <option value="freelance">Freelancing</option>
+      </select>
+    </label>
+    <label class="prompt-label" for="generated-prompt">Copy this prompt into any GPT assistant
+      <textarea id="generated-prompt" rows="20" spellcheck="true"></textarea>
+    </label>
+    <div class="button-row">
+      <button id="copy-prompt" class="button button-primary" type="button">Copy prompt</button>
+    </div>
+    <p id="prompt-status" class="muted" role="status" aria-live="polite"></p>
+  </dialog>
+</body>
+</html>
