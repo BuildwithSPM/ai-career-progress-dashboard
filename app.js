@@ -23,11 +23,16 @@ const DEFAULT_PROGRESS = {
   "Remarks": ""
 };
 
+const DASHBOARD_URL = "https://buildwithspm.github.io/ai-career-progress-dashboard/";
+const ROLE_KEYS = ["arch", "pm", "freelance"];
+const DEFAULT_REMINDERS = { roles: ["arch", "pm", "freelance"], days: [1, 2, 3, 4, 5], time: "19:00", minutes: 60, weeks: 4, notify: false, lastNotice: "" };
+
 let roadmap;
 let items = [];
 let itemById = new Map();
 let pathByTopic = new Map();
-let appState = { items: {}, gates: {}, stages: {}, preferences: { scalerTrack: "advanced" } };
+let simulatedPractised = null;
+let appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences() };
 let currentView = "dashboard";
 let installPrompt;
 let topicPageSize = 24;
@@ -55,12 +60,33 @@ function isDone(id) {
 }
 
 function isAtLeastPractised(id) {
+  if (simulatedPractised && simulatedPractised.has(id)) return true;
   const status = progressFor(id)["Status"];
   return ["Practised", "Implemented", "Reviewed"].includes(status);
 }
 
 function isCovered(id) {
+  if (simulatedPractised && simulatedPractised.has(id)) return true;
   return ["Attended", "In Progress", "Practised", "Implemented", "Reviewed"].includes(progressFor(id)["Status"]);
+}
+
+function normalizePreferences(saved) {
+  const source = saved && typeof saved === "object" ? saved : {};
+  const reminders = source.reminders && typeof source.reminders === "object" ? source.reminders : {};
+  const roles = Array.isArray(reminders.roles) ? reminders.roles.filter((role) => ROLE_KEYS.includes(role)) : DEFAULT_REMINDERS.roles;
+  const days = Array.isArray(reminders.days) ? reminders.days.map(Number).filter((day) => day >= 0 && day <= 6) : DEFAULT_REMINDERS.days;
+  return {
+    scalerTrack: source.scalerTrack === "beginner" ? "beginner" : "advanced",
+    reminders: {
+      roles: roles.length ? [...new Set(roles)] : [...DEFAULT_REMINDERS.roles],
+      days: days.length ? [...new Set(days)].sort() : [...DEFAULT_REMINDERS.days],
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(reminders.time) ? reminders.time : DEFAULT_REMINDERS.time,
+      minutes: [30, 45, 60, 90, 120].includes(Number(reminders.minutes)) ? Number(reminders.minutes) : DEFAULT_REMINDERS.minutes,
+      weeks: [1, 2, 4, 8].includes(Number(reminders.weeks)) ? Number(reminders.weeks) : DEFAULT_REMINDERS.weeks,
+      notify: Boolean(reminders.notify),
+      lastNotice: typeof reminders.lastNotice === "string" ? reminders.lastNotice : ""
+    }
+  };
 }
 
 function prerequisitesFor(item) {
@@ -127,11 +153,11 @@ function readSavedState() {
       items: Object.fromEntries(Object.entries(saved.items).filter(([id]) => validIds.has(id))),
       gates: saved.gates && typeof saved.gates === "object" ? saved.gates : {},
       stages: saved.stages && typeof saved.stages === "object" ? saved.stages : {},
-      preferences: { scalerTrack: saved.preferences && saved.preferences.scalerTrack === "beginner" ? "beginner" : "advanced" }
+      preferences: normalizePreferences(saved.preferences)
     };
     updateSaveIndicator("Saved on this device");
   } catch (error) {
-    appState = { items: {}, gates: {}, stages: {}, preferences: { scalerTrack: "advanced" } };
+    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences() };
     showMessage(`Could not read saved progress: ${error.message}`, true);
   }
 }
@@ -263,6 +289,7 @@ function updateDashboard() {
   renderStatusBreakdown(selected);
   renderNextStep(role);
   renderProjectReminder(role);
+  renderFocusSummary();
   renderGateSummary();
 }
 
@@ -283,9 +310,60 @@ function renderStatusBreakdown(selected) {
     </div>`).join("");
 }
 
+function coreScalerTopics() {
+  return roadmap.scaler_topics.filter((topic) =>
+    (topic.type === "Core" || topic.type === "Core (Recorded)") &&
+    (appState.preferences.scalerTrack !== "advanced" || !["M01", "M02"].includes(topic.module)));
+}
+
+function nextFocusItem(role) {
+  const coreTopics = coreScalerTopics();
+  const nextScaler = coreTopics.find((topic) => !isAtLeastPractised(topic.id));
+  const nextScalerIndex = nextScaler ? coreTopics.findIndex((topic) => topic.id === nextScaler.id) : Number.POSITIVE_INFINITY;
+  const nextAddon = roadmap.additional_topics
+    .map((topic) => itemById.get(topic.id))
+    .filter((item) => item && roleRelevant(item, role) && !isAtLeastPractised(item.id) && eligibilityFor(item).unlocked)
+    .find((item) => {
+      const parentIndex = coreTopics.findIndex((topic) => topic.id === item.parent);
+      return parentIndex <= nextScalerIndex;
+    });
+  const next = nextAddon || nextScaler;
+  return next ? itemById.get(next.id) : null;
+}
+
+// Projects upcoming sessions on one shared timeline, assuming each session's topics are practised before the next.
+function upcomingSessions(roles, count) {
+  const sessions = [];
+  simulatedPractised = new Set();
+  try {
+    while (sessions.length < count) {
+      const focus = roles.map((role) => [role, nextFocusItem(role)]);
+      if (focus.every(([, item]) => !item)) break;
+      sessions.push(focus);
+      focus.forEach(([, item]) => { if (item) simulatedPractised.add(item.id); });
+    }
+  } finally {
+    simulatedPractised = null;
+  }
+  return sessions;
+}
+
+function nextFreelanceStage() {
+  return roadmap.freelance_stages.find((entry) => stageStatus(entry.id) !== "Completed") || null;
+}
+
+function renderFocusSummary() {
+  const stage = nextFreelanceStage();
+  $("#focus-list").innerHTML = ROLE_KEYS.map((role) => {
+    const item = nextFocusItem(role);
+    const extra = role === "freelance" && stage ? `<small>Freelance stage: ${escapeHtml(stage.id)} ${escapeHtml(stage.name)}</small>` : "";
+    return `<li><strong>${escapeHtml(displayRole(role))}</strong><span>${item ? `${escapeHtml(item.id)} - ${escapeHtml(item.name)}` : "Core path complete"}</span>${extra}</li>`;
+  }).join("");
+}
+
 function renderNextStep(role) {
   if (role === "freelance") {
-    const stage = roadmap.freelance_stages.find((entry) => stageStatus(entry.id) !== "Completed");
+    const stage = nextFreelanceStage();
     if (!stage) {
       $("#next-heading").textContent = "All freelance stages marked complete";
       $("#next-id").textContent = "F0-F5";
@@ -307,19 +385,7 @@ function renderNextStep(role) {
     return;
   }
 
-  const coreTopics = roadmap.scaler_topics.filter((topic) =>
-    (topic.type === "Core" || topic.type === "Core (Recorded)") &&
-    (appState.preferences.scalerTrack !== "advanced" || !["M01", "M02"].includes(topic.module)));
-  const nextScaler = coreTopics.find((topic) => !isAtLeastPractised(topic.id));
-  const nextScalerIndex = nextScaler ? coreTopics.findIndex((topic) => topic.id === nextScaler.id) : Number.POSITIVE_INFINITY;
-  const nextAddon = roadmap.additional_topics
-    .map((topic) => itemById.get(topic.id))
-    .filter((item) => item && roleRelevant(item, role) && !isAtLeastPractised(item.id) && eligibilityFor(item).unlocked)
-    .find((item) => {
-      const parentIndex = coreTopics.findIndex((topic) => topic.id === item.parent);
-      return parentIndex <= nextScalerIndex;
-    });
-  const next = nextAddon || nextScaler;
+  const next = nextFocusItem(role);
   if (!next) {
     $("#next-heading").textContent = "Core Scaler path complete";
     $("#next-id").textContent = "Next: role extras";
@@ -350,10 +416,14 @@ function renderNextStep(role) {
   }
 }
 
-function renderProjectReminder(role) {
+function nextProjectFor(role) {
   const candidates = roadmap.projects.filter((project) =>
     role === "freelance" || roleList(project.roles).includes(role));
-  const project = candidates.find((entry) => !isDone(entry.id));
+  return candidates.find((entry) => !isDone(entry.id)) || null;
+}
+
+function renderProjectReminder(role) {
+  const project = nextProjectFor(role);
   if (!project) {
     $("#project-reminder").innerHTML = `<strong>Project reminder:</strong> All role-linked portfolio projects are marked implemented or reviewed.`;
     return;
@@ -750,6 +820,237 @@ function setItemField(id, field, value) {
   appState.items[id] = current;
   writeSavedState();
   updateDashboard();
+  if (field === "Status") notifyFocus(false);
+}
+
+function reminderRoles() {
+  return appState.preferences.reminders.roles;
+}
+
+function focusSignature() {
+  return reminderRoles().map((role) => {
+    const item = nextFocusItem(role);
+    return item ? item.id : "done";
+  }).join("|");
+}
+
+function focusNotificationBody() {
+  const groups = [];
+  reminderRoles().forEach((role) => {
+    const item = nextFocusItem(role);
+    const key = item ? item.id : "done";
+    const group = groups.find((entry) => entry.key === key);
+    if (group) group.roles.push(role);
+    else groups.push({ key, item, roles: [role] });
+  });
+  const lines = groups.map(({ item, roles }) => `${roles.map(displayRole).join(" + ")}: ${item ? `${item.id} ${item.name}` : "core path complete"}`);
+  const project = nextProjectFor(reminderRoles().find((role) => role !== "freelance") || "arch");
+  if (project) lines.push(`Project: ${project.id} ${project.name}`);
+  return lines.join("\n");
+}
+
+function notificationSupportText() {
+  if (!("Notification" in window)) {
+    return "Notifications are not available here. On iPhone (iOS 16.4+), open the app from its Home Screen icon, not from Safari or the GitHub app.";
+  }
+  if (Notification.permission === "denied") return "Notifications are blocked. Allow them in iPhone Settings > Notifications > AI Career Progress.";
+  if (Notification.permission === "granted" && appState.preferences.reminders.notify) return "On: you get today's focus when you open the app and an update when your next topic changes.";
+  return "Off. Tap Enable to get your next-focus notification when you open the app.";
+}
+
+async function showFocusNotification(title) {
+  const options = { body: focusNotificationBody(), tag: "next-focus", icon: "./icon.svg", data: { url: DASHBOARD_URL } };
+  if ("serviceWorker" in navigator) {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) {
+      await registration.showNotification(title, options);
+      return;
+    }
+  }
+  new Notification(title, options);
+}
+
+async function notifyFocus(force) {
+  const reminders = appState.preferences.reminders;
+  if (!reminders.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+  const today = icsDate(new Date()).slice(0, 8);
+  const signature = focusSignature();
+  const [lastDay, lastSignature] = reminders.lastNotice.split("#");
+  if (!force && lastDay === today && lastSignature === signature) return;
+  const title = !force && lastDay === today ? "Next focus updated" : "Today's AI career focus";
+  try {
+    await showFocusNotification(title);
+    reminders.lastNotice = `${today}#${signature}`;
+    writeSavedState();
+  } catch (error) {
+    showMessage(`Could not show a notification: ${error.message}`, true);
+  }
+}
+
+async function enableNotifications() {
+  if (!("Notification" in window)) {
+    renderReminderSettings();
+    showMessage(notificationSupportText(), true);
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  appState.preferences.reminders.notify = permission === "granted";
+  writeSavedState();
+  renderReminderSettings();
+  if (permission === "granted") {
+    await notifyFocus(true);
+    showMessage("Notifications are on. A test notification with your next focus was sent.");
+  } else {
+    showMessage(notificationSupportText(), true);
+  }
+}
+
+function disableNotifications() {
+  appState.preferences.reminders.notify = false;
+  writeSavedState();
+  renderReminderSettings();
+  showMessage("App notifications turned off. Calendar reminders you already added are not changed.");
+}
+
+function renderReminderSettings() {
+  const reminders = appState.preferences.reminders;
+  $$("[data-reminder-role]").forEach((input) => { input.checked = reminders.roles.includes(input.value); });
+  $$("[data-reminder-day]").forEach((input) => { input.checked = reminders.days.includes(Number(input.value)); });
+  $("#reminder-time").value = reminders.time;
+  $("#reminder-minutes").value = String(reminders.minutes);
+  $("#reminder-weeks").value = String(reminders.weeks);
+  $("#notification-status").textContent = notificationSupportText();
+  const on = reminders.notify && "Notification" in window && Notification.permission === "granted";
+  $("#enable-notifications").hidden = on;
+  $("#disable-notifications").hidden = !on;
+}
+
+function readReminderForm() {
+  const roles = $$("[data-reminder-role]").filter((input) => input.checked).map((input) => input.value);
+  const days = $$("[data-reminder-day]").filter((input) => input.checked).map((input) => Number(input.value));
+  appState.preferences = normalizePreferences({
+    ...appState.preferences,
+    reminders: {
+      ...appState.preferences.reminders,
+      roles: roles.length ? roles : appState.preferences.reminders.roles,
+      days: days.length ? days : appState.preferences.reminders.days,
+      time: $("#reminder-time").value,
+      minutes: $("#reminder-minutes").value,
+      weeks: $("#reminder-weeks").value
+    }
+  });
+  writeSavedState();
+  renderReminderSettings();
+  updateDashboard();
+}
+
+function icsText(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+function icsFold(line) {
+  const parts = [];
+  let rest = line;
+  while (rest.length > 72) {
+    parts.push(rest.slice(0, 72));
+    rest = ` ${rest.slice(72)}`;
+  }
+  parts.push(rest);
+  return parts.join("\r\n");
+}
+
+function icsDate(date) {
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
+}
+
+function reminderSessions(now) {
+  const reminders = appState.preferences.reminders;
+  const [hour, minute] = reminders.time.split(":").map(Number);
+  const sessions = [];
+  for (let offset = 0; offset < reminders.weeks * 7; offset += 1) {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute);
+    if (start > now && reminders.days.includes(start.getDay())) sessions.push(start);
+  }
+  return sessions;
+}
+
+function buildStudyCalendar() {
+  const now = new Date();
+  const reminders = appState.preferences.reminders;
+  const sessions = reminderSessions(now);
+  if (!sessions.length) throw new Error("Choose at least one study day.");
+  const plan = upcomingSessions(reminders.roles, sessions.length);
+  const stage = nextFreelanceStage();
+  const stamp = `${now.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//BuildwithSPM//AI Career Progress//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:AI Career Study Plan"
+  ];
+  sessions.forEach((start, index) => {
+    const end = new Date(start.getTime() + reminders.minutes * 60000);
+    const focus = plan[index] || reminders.roles.map((role) => [role, null]);
+    const groups = [];
+    focus.forEach(([role, item]) => {
+      const key = item ? item.id : "done";
+      const group = groups.find((entry) => entry.key === key);
+      if (group) group.roles.push(role);
+      else groups.push({ key, item, roles: [role] });
+    });
+    const topics = groups.filter((group) => group.item);
+    const summary = topics.length
+      ? `Study ${topics.map((group) => `${group.item.id} ${group.item.name}`).join(" + ")}`
+      : "AI career study: role extras and projects";
+    const details = groups.map(({ item, roles }) => {
+      const who = roles.map(displayRole).join(", ");
+      if (!item) return `${who}: core path complete - review role extras and projects.`;
+      const why = item.kind === "additional" ? item.what : item.practice;
+      return `${who}: ${item.id} ${item.name} (${item.kind === "additional" ? "role skill" : "Scaler topic"})${why ? `\n  Practice: ${why}` : ""}`;
+    });
+    if (reminders.roles.includes("freelance") && stage) details.push(`Freelance stage: ${stage.id} ${stage.name}`);
+    const project = nextProjectFor(reminders.roles.find((role) => role !== "freelance") || "arch");
+    if (project) details.push(`Enterprise project reminder: ${project.id} ${project.name} (start after ${project.start_after})`);
+    details.push("", `After the session, update your status in the dashboard: ${DASHBOARD_URL}`, `Plan generated ${now.toLocaleDateString()} assuming each topic is practised in its session. Re-create this plan if you fall behind or move ahead.`);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${icsDate(start)}-${reminders.roles.join("-")}@ai-career-progress-dashboard`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${icsDate(start)}`,
+      `DTEND:${icsDate(end)}`,
+      icsFold(`SUMMARY:${icsText(summary)}`),
+      icsFold(`DESCRIPTION:${icsText(details.join("\n"))}`),
+      `URL:${DASHBOARD_URL}`,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      icsFold(`DESCRIPTION:${icsText(summary)}`),
+      "TRIGGER:-PT10M",
+      "END:VALARM",
+      "END:VEVENT"
+    );
+  });
+  lines.push("END:VCALENDAR");
+  return { text: `${lines.join("\r\n")}\r\n`, count: sessions.length };
+}
+
+async function exportStudyCalendar(share) {
+  try {
+    const calendar = buildStudyCalendar();
+    const filename = "AI_Career_Study_Plan.ics";
+    if (share) {
+      const file = new File([calendar.text], filename, { type: "text/calendar" });
+      if (!navigator.canShare || !navigator.canShare({ files: [file] })) throw new Error("File sharing is not supported in this browser. Use Add to Calendar instead.");
+      await navigator.share({ files: [file], title: "AI Career Study Plan" });
+    } else {
+      saveDownload(filename, calendar.text, "text/calendar;charset=utf-8");
+    }
+    showMessage(`Created ${calendar.count} study reminders with your next topics. On iPhone, tap Add All to put them in Calendar.`);
+  } catch (error) {
+    if (error.name !== "AbortError") showMessage(`Could not create calendar reminders: ${error.message}`, true);
+  }
 }
 
 function saveDownload(filename, content, type) {
@@ -879,7 +1180,7 @@ async function importBackupFile(file) {
     items: restored,
     gates: backup.gates && typeof backup.gates === "object" ? backup.gates : {},
     stages: backup.stages && typeof backup.stages === "object" ? backup.stages : {},
-    preferences: { scalerTrack: backup.preferences && backup.preferences.scalerTrack === "beginner" ? "beginner" : "advanced" }
+    preferences: normalizePreferences(backup.preferences)
   };
   writeSavedState();
   renderAll();
@@ -996,12 +1297,31 @@ function bindEvents() {
   });
   $("#clear-progress").addEventListener("click", () => {
     if (!window.confirm("Clear all topic progress, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
-    appState = { items: {}, gates: {}, stages: {}, preferences: { scalerTrack: "advanced" } };
+    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
     writeSavedState();
     renderAll();
     showMessage("Progress cleared from this browser.");
   });
   $("#prompt-role").addEventListener("change", refreshPrompt);
+  $("#reminder-form").addEventListener("change", readReminderForm);
+  $("#enable-notifications").addEventListener("click", enableNotifications);
+  $("#disable-notifications").addEventListener("click", disableNotifications);
+  $("#test-notification").addEventListener("click", async () => {
+    if (!appState.preferences.reminders.notify || !("Notification" in window) || Notification.permission !== "granted") {
+      showMessage("Turn on notifications first. On iPhone, open the app from its Home Screen icon.", true);
+      return;
+    }
+    await notifyFocus(true);
+  });
+  $("#calendar-download").addEventListener("click", () => exportStudyCalendar(false));
+  $("#calendar-share").addEventListener("click", () => exportStudyCalendar(true));
+  $("#open-reminders").addEventListener("click", () => {
+    switchView("backup");
+    window.setTimeout(() => $("#reminders-panel").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") notifyFocus(false);
+  });
   $("#close-prompt").addEventListener("click", () => $("#prompt-dialog").close());
   $("#copy-prompt").addEventListener("click", copyPrompt);
   window.addEventListener("beforeinstallprompt", (event) => {
@@ -1022,6 +1342,7 @@ function renderAll() {
   updateDashboard();
   renderTopics();
   renderFreelance();
+  renderReminderSettings();
 }
 
 async function startApp() {
@@ -1035,9 +1356,12 @@ async function startApp() {
     renderAll();
     $("#save-indicator").textContent = "Saved only on this device";
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      navigator.serviceWorker.register("./service-worker.js").catch((error) => {
-        $("#offline-status").textContent = `Offline setup failed: ${error.message}`;
-      });
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => notifyFocus(false))
+        .catch((error) => {
+          $("#offline-status").textContent = `Offline setup failed: ${error.message}`;
+        });
     }
   } catch (error) {
     $("#save-indicator").textContent = "Roadmap unavailable";
