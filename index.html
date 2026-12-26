@@ -53,6 +53,7 @@
     <nav class="tabs" aria-label="Main navigation">
       <button class="tab is-active" type="button" data-view="dashboard" aria-current="page">Dashboard</button>
       <button class="tab" type="button" data-view="topics">Topics</button>
+      <button class="tab" type="button" data-view="career">Career readiness</button>
       <button class="tab" type="button" data-view="freelance">Freelance path</button>
       <button class="tab" type="button" data-view="backup">Backup & settings</button>
     </nav>
@@ -121,6 +122,18 @@
         <ul id="focus-list" class="focus-list"></ul>
       </section>
 
+      <section class="panel readiness-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Dual career development</p>
+            <h2>Career readiness (separate tracks)</h2>
+          </div>
+          <a class="text-link" href="#career-view" data-open-view="career">Open career readiness</a>
+        </div>
+        <p class="muted">Scaler completion is not career readiness. A competency counts as demonstrated only with target depth, practical evidence and an interview assessment at L2 or higher.</p>
+        <div id="readiness-summary" class="readiness-summary"></div>
+      </section>
+
       <section class="panel gates-panel">
         <div class="panel-heading">
           <div>
@@ -178,6 +191,41 @@
       </div>
     </section>
 
+    <section id="career-view" class="view-section" hidden>
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Primary: AI Solution Architect - Secondary: AI Product Manager - Foundation: AI Engineer</p>
+          <h2>Career readiness</h2>
+          <p class="muted">Two independent readiness tracks. Nothing is marked complete automatically: depth, evidence and interview levels come only from what you record after learning or a tutor assessment.</p>
+        </div>
+      </div>
+      <div id="career-tracks" class="career-tracks"></div>
+      <section id="career-project" class="panel career-section">
+        <h3>Practical project: Vehicle CO2 Emissions Prediction</h3>
+        <div id="co2-project"></div>
+      </section>
+      <section id="career-exercises" class="panel career-section">
+        <h3>Architecture decision exercises</h3>
+        <p class="muted">Write your decision and reasoning, then use the tutor prompt to have the reasoning and trade-offs evaluated. Mark an exercise Tutor-reviewed only after that review.</p>
+        <div id="exercise-list"></div>
+      </section>
+      <section id="career-adrs" class="panel career-section">
+        <div class="panel-heading">
+          <div>
+            <h3>Architecture Decision Records</h3>
+            <p class="muted">Your portfolio of architecture decisions for interviews. Saved with your progress, backups and Drive sync.</p>
+          </div>
+          <button id="adr-new" class="button button-secondary" type="button">New ADR</button>
+        </div>
+        <div id="adr-list"></div>
+      </section>
+      <section id="career-market" class="panel career-section">
+        <h3>Market relevance validation</h3>
+        <p class="muted">Each track is validated separately against real job descriptions you check. The app never fetches job data and does not claim a market analysis is current unless you record when and what you checked.</p>
+        <div id="market-panels" class="market-panels"></div>
+      </section>
+    </section>
+
     <section id="freelance-view" class="view-section" hidden>
       <div class="section-intro">
         <div>
@@ -226,7 +274,7 @@
         </article>
         <article class="panel">
           <h3>Save or move progress</h3>
-          <p class="muted">JSON backup includes topic statuses, notes, evidence links, and gate/stage checks. CSV works with your workbook tracker.</p>
+          <p class="muted">JSON backup includes topic statuses, notes, evidence links, gate/stage checks, three-perspective progress, exercises, ADRs and market checks. CSV works with your workbook tracker (topic fields only).</p>
           <div class="button-row">
             <button id="export-backup" class="button button-primary" type="button">Download JSON backup</button>
             <button id="export-csv" class="button button-secondary" type="button">Download progress CSV</button>
@@ -265,8 +313,9 @@
       </div>
       <button id="close-prompt" class="button button-quiet" type="button" aria-label="Close prompt builder">Close</button>
     </div>
-    <label class="prompt-role-picker" for="prompt-role">Teach me for
+    <label id="prompt-role-picker" class="prompt-role-picker" for="prompt-role">Teach me for
       <select id="prompt-role">
+        <option value="three">Three-Perspective Learning (recommended)</option>
         <option value="arch">AI Solution / Technical Architect</option>
         <option value="pm">AI Product Manager</option>
         <option value="freelance">Freelancing</option>

@@ -38,7 +38,7 @@ let items = [];
 let itemById = new Map();
 let pathByTopic = new Map();
 let simulatedPractised = null;
-let appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences() };
+let appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences() };
 let currentView = "dashboard";
 let installPrompt;
 let topicPageSize = 24;
@@ -171,12 +171,13 @@ function readSavedState() {
       items: Object.fromEntries(Object.entries(saved.items).filter(([id]) => validIds.has(id))),
       gates: saved.gates && typeof saved.gates === "object" ? saved.gates : {},
       stages: saved.stages && typeof saved.stages === "object" ? saved.stages : {},
+      ...careerStateFrom(saved),
       preferences: normalizePreferences(saved.preferences),
       updatedAt: typeof saved.updatedAt === "string" ? saved.updatedAt : ""
     };
     updateSaveIndicator("Saved on this device");
   } catch (error) {
-    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences(), updatedAt: "" };
+    appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences(), updatedAt: "" };
     showMessage(`Could not read saved progress: ${error.message}`, true);
   }
 }
@@ -311,6 +312,7 @@ function updateDashboard() {
   renderNextStep(role);
   renderProjectReminder(role);
   renderFocusSummary();
+  renderReadinessSummary();
   renderGateSummary();
 }
 
@@ -487,6 +489,7 @@ function switchView(view) {
   });
   if (view === "topics") renderTopics();
   if (view === "freelance") renderFreelance();
+  if (view === "career") renderCareer();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -601,6 +604,10 @@ function promptForItem(item, role) {
     const stages = path.freelance_stage_ids.map((id) => roadmap.freelance_stages.find((stage) => stage.id === id)).filter(Boolean);
     details.push(`Related freelance offers: ${stages.length ? stages.map((stage) => `${stage.id}: ${stage.name}; prerequisites: ${stage.unlocked_when}`).join("; ") : "None mapped directly."}`);
     if (path.freelance_tutoring_note) details.push(`Tutoring note: ${path.freelance_tutoring_note}`);
+    const lensInfo = perspectiveFor(item.id);
+    if (lensInfo && (role === "arch" || role === "pm") && lensInfo.lenses[role]) {
+      details.push(`Topic-specific ${role === "arch" ? "architecture" : "product"} focus: ${lensInfo.lenses[role]}`);
+    }
   } else if (item.kind === "additional") {
     details.push(
       `Why this matters: ${item.why}`,
@@ -683,24 +690,46 @@ function promptForStage(stage, role) {
   ].join("\n\n");
 }
 
-let activePromptContext = { itemId: "", stageId: "" };
+let activePromptContext = { itemId: "", stageId: "", exerciseId: "", marketTrack: "" };
 
 function refreshPrompt() {
-  if (activePromptContext.stageId) {
+  const role = $("#prompt-role").value;
+  if (activePromptContext.exerciseId) {
+    const exercise = perspectives.exercises.find((entry) => entry.id === activePromptContext.exerciseId);
+    $("#generated-prompt").value = promptForExercise(exercise);
+    $("#prompt-title").textContent = `Architecture exercise ${exercise.id} - ${exercise.title}`;
+  } else if (activePromptContext.marketTrack) {
+    $("#generated-prompt").value = promptForMarket(activePromptContext.marketTrack);
+    $("#prompt-title").textContent = `Job-description analysis: ${TRACK_LABEL[activePromptContext.marketTrack]}`;
+  } else if (activePromptContext.stageId) {
     const stage = roadmap.freelance_stages.find((entry) => entry.id === activePromptContext.stageId);
-    $("#generated-prompt").value = promptForStage(stage, $("#prompt-role").value);
+    $("#generated-prompt").value = promptForStage(stage, role === "three" ? "freelance" : role);
     $("#prompt-title").textContent = `Prompt for ${stage.id} - ${stage.name}`;
   } else {
     const item = itemById.get(activePromptContext.itemId);
-    $("#generated-prompt").value = promptForItem(item, $("#prompt-role").value);
+    $("#generated-prompt").value = role === "three" && perspectiveFor(item.id)
+      ? promptThreePerspective(item)
+      : promptForItem(item, role === "three" ? $("#path-select").value : role);
     $("#prompt-title").textContent = `Prompt for ${item.id} - ${item.name}`;
   }
   $("#prompt-status").textContent = "Generated in this browser. Review it before sharing it with a GPT service.";
 }
 
-function openPrompt(itemId, stageId) {
-  activePromptContext = { itemId: itemId || "", stageId: stageId || "" };
-  $("#prompt-role").value = stageId ? "freelance" : $("#path-select").value;
+function openPrompt(itemId, stageId, options) {
+  const opts = options || {};
+  activePromptContext = { itemId: itemId || "", stageId: stageId || "", exerciseId: opts.exerciseId || "", marketTrack: opts.marketTrack || "" };
+  $("#prompt-role-picker").hidden = Boolean(activePromptContext.exerciseId || activePromptContext.marketTrack);
+  // Safari ignores hidden <option>, so the Three-Perspective option is added or removed instead.
+  const select = $("#prompt-role");
+  const threeAllowed = Boolean(itemId && perspectiveFor(itemId));
+  let threeOption = select.querySelector("option[value='three']");
+  if (threeAllowed && !threeOption) {
+    threeOption = new Option("Three-Perspective Learning (recommended)", "three");
+    select.insertBefore(threeOption, select.firstChild);
+  } else if (!threeAllowed && threeOption) {
+    threeOption.remove();
+  }
+  select.value = stageId ? "freelance" : threeAllowed && opts.mode !== "role" ? "three" : $("#path-select").value;
   refreshPrompt();
   $("#prompt-dialog").showModal();
 }
@@ -748,6 +777,7 @@ function renderTopicCard(item) {
         <select data-item-id="${escapeHtml(item.id)}" data-field="Learning depth">${depthOptions(state["Learning depth"])}</select>
       </label>
     </div>
+    ${item.kind === "scaler" ? renderPerspectiveSection(item) : ""}
     <details>
       <summary>Evidence and notes</summary>
       <div class="note-fields">
@@ -921,12 +951,17 @@ function exportCsv() {
 function buildBackup() {
   return {
     format: "ai-career-progress-backup",
-    version: 1,
+    // Version 2 only adds optional fields; version 1 readers ignore them.
+    version: 2,
     createdAt: new Date().toISOString(),
     updatedAt: appState.updatedAt || new Date().toISOString(),
     items: appState.items,
     gates: appState.gates,
     stages: appState.stages,
+    perspectives: appState.perspectives,
+    exercises: appState.exercises,
+    adrs: appState.adrs,
+    market: appState.market,
     preferences: appState.preferences
   };
 }
@@ -1010,6 +1045,7 @@ function applyBackup(backup, options) {
     items: restored,
     gates: backup.gates && typeof backup.gates === "object" ? backup.gates : {},
     stages: backup.stages && typeof backup.stages === "object" ? backup.stages : {},
+    ...careerStateFrom(backup),
     preferences,
     updatedAt: ""
   };
@@ -1195,7 +1231,7 @@ async function saveToDrive(manual) {
       const remote = await downloadDriveBackup(meta.id);
       const remoteStamp = (remote && remote.updatedAt) || meta.modifiedTime || "";
       const localStamp = appState.updatedAt || "";
-      const hasLocal = Object.keys(appState.items).length > 0;
+      const hasLocal = hasLocalProgress();
       if (remoteStamp && remoteStamp !== driveState.lastRemoteStamp && remoteStamp > localStamp && hasLocal) {
         if (!manual) {
           renderDriveStatus("Drive has newer progress from another device. Tap Load from Drive to review it.");
@@ -1237,7 +1273,7 @@ async function loadFromDrive() {
     }
     const remote = await downloadDriveBackup(meta.id);
     const remoteStamp = (remote && remote.updatedAt) || meta.modifiedTime || "";
-    const hasLocal = Object.keys(appState.items).length > 0;
+    const hasLocal = hasLocalProgress();
     if (hasLocal && (appState.updatedAt || "") > remoteStamp
       && !window.confirm(`This device has newer progress (${formatStamp(appState.updatedAt)}) than Google Drive (${formatStamp(remoteStamp)}). Replace this device's progress with the Drive version?`)) {
       renderDriveStatus("Load cancelled. This device was not changed.");
@@ -1283,7 +1319,879 @@ async function initDriveSync() {
   if (driveClientId()) loadGoogleIdentity().catch(() => {});
 }
 
+// ---- Three-Perspective Learning and dual career readiness ----
+const LENS_KEYS = ["pm", "eng", "arch"];
+const INTERVIEW_LEVELS = [["", "Not assessed"], ["L1", "L1 Basic understanding"], ["L2", "L2 Explain and apply independently"], ["L3", "L3 Justify decisions in realistic scenarios"]];
+const ASSESSMENT_BASIS = ["", "Self-check", "Multiple choice", "Written explanation", "Practical exercise", "Scenario / design review", "Mock interview"];
+const L3_BASIS = ["Practical exercise", "Scenario / design review", "Mock interview"];
+const EXERCISE_STATUS = ["Not Started", "Drafted", "Tutor-reviewed", "Revised"];
+const REVIEWED_EXERCISE = ["Tutor-reviewed", "Revised"];
+const ADR_STATUS = ["Proposed", "Accepted", "Superseded"];
+const ADR_FIELDS = [
+  ["problem", "Problem statement"],
+  ["context", "Context and constraints"],
+  ["options", "Available options"],
+  ["decision", "Selected solution"],
+  ["reason", "Reason for selection"],
+  ["advantages", "Advantages"],
+  ["disadvantages", "Disadvantages"],
+  ["risks", "Risks"],
+  ["consequences", "Consequences"],
+  ["revisit", "Conditions under which the decision should change"]
+];
+const MARKET_FIELDS = [
+  ["sources", "Sources checked (job boards, companies, links)"],
+  ["frequent", "Frequently requested competencies"],
+  ["expectations", "Experience and seniority expectations"],
+  ["responsibilities", "Technical and business responsibilities"],
+  ["missing", "Missing skills compared with my tracker"],
+  ["additional", "Validated additional learning beyond Scaler"]
+];
+const MARKET_STALE_DAYS = 90;
+const MARKET_MIN_SAMPLE = 5;
+const TRACK_LABEL = { arch: "AI Solution Architect / AI Technical Architect", pm: "AI Product Manager" };
+let perspectives = null;
+let keyTopics = { arch: new Set(), pm: new Set() };
+const perspectiveCache = new Map();
+const openDetails = new Set();
+
+function plainObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function normalizeAdrs(list) {
+  return Array.isArray(list) ? list.filter((adr) => adr && typeof adr === "object" && typeof adr.id === "string") : [];
+}
+
+function careerStateFrom(source) {
+  const data = plainObject(source);
+  return {
+    perspectives: { ...plainObject(data.perspectives) },
+    exercises: { ...plainObject(data.exercises) },
+    adrs: normalizeAdrs(data.adrs),
+    market: { ...plainObject(data.market) }
+  };
+}
+
+function hasLocalProgress() {
+  return Object.keys(appState.items).length > 0 || Object.keys(appState.perspectives).length > 0 || appState.adrs.length > 0
+    || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0;
+}
+
+function depthRank(depth) {
+  return Math.max(0, DEPTH_ORDER.indexOf(depth));
+}
+
+function interviewRank(level) {
+  return Math.max(0, ["", "L1", "L2", "L3"].indexOf(level));
+}
+
+function initPerspectives(data) {
+  perspectives = data && typeof data === "object" && data.topics && data.lenses ? data : null;
+  perspectiveCache.clear();
+  keyTopics = { arch: new Set(), pm: new Set() };
+  if (!perspectives) return;
+  (perspectives.competencies || []).forEach((comp) => {
+    if (comp.lenses.includes("arch")) comp.topics.forEach((id) => keyTopics.arch.add(id));
+    if (comp.lenses.includes("pm")) comp.topics.forEach((id) => keyTopics.pm.add(id));
+  });
+}
+
+function groupFor(id) {
+  const number = Number(id.slice(1));
+  return (perspectives.groups || []).find((group) => {
+    const [first, last] = group.range.split("-").map((part) => Number(part.slice(1)));
+    return number >= first && number <= last;
+  }) || {};
+}
+
+function splitConcepts(text) {
+  const clean = String(text || "").replace(/\.\s*$/, "");
+  return clean.split(clean.includes(";") ? /;\s*/ : /,\s*(?![^()]*\))/).map((part) => part.trim()).filter(Boolean);
+}
+
+function conceptKey(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "concept";
+}
+
+function perspectiveFor(id) {
+  if (!perspectives) return null;
+  const item = itemById.get(id);
+  if (!item || item.kind !== "scaler") return null;
+  if (perspectiveCache.has(id)) return perspectiveCache.get(id);
+  const group = groupFor(id);
+  const entry = plainObject(perspectives.topics[id]);
+  const has = (source, key) => Object.prototype.hasOwnProperty.call(source, key);
+  const lens = (key) => has(entry, key) ? entry[key] : has(group, key) ? group[key] : key === "eng" ? `${item.name}: ${item.concepts}` : null;
+  const skip = (key) => entry[`${key}_skip`] || group[`${key}_skip`] || "No topic-specific guidance for this perspective.";
+  let concepts = Array.isArray(entry.concepts)
+    ? entry.concepts
+    : group.single_concept
+      ? [{ key: "core", name: item.name }]
+      : splitConcepts(item.concepts).map((name) => ({ key: conceptKey(name), name }));
+  const seen = new Set();
+  concepts = concepts.filter((concept) => !seen.has(concept.key) && seen.add(concept.key));
+  const lenses = { pm: lens("pm"), eng: lens("eng"), arch: lens("arch") };
+  const info = {
+    item,
+    lenses,
+    skips: { pm: skip("pm"), eng: skip("eng"), arch: skip("arch") },
+    concepts,
+    conceptPrereqs: Array.isArray(entry.concept_prereqs) ? entry.concept_prereqs.filter((pre) => itemById.has(pre)) : [],
+    projectStage: entry.project_stage ? (perspectives.project.stages || []).find((stage) => stage.id === entry.project_stage) || null : null,
+    projectNote: entry.project_note || "",
+    archKey: keyTopics.arch.has(id) && Boolean(lenses.arch),
+    pmKey: keyTopics.pm.has(id) && Boolean(lenses.pm)
+  };
+  perspectiveCache.set(id, info);
+  return info;
+}
+
+function lensWeights(info) {
+  const active = LENS_KEYS.filter((lens) => info.lenses[lens]);
+  const total = active.reduce((sum, lens) => sum + perspectives.lenses[lens].weight, 0) || 1;
+  return Object.fromEntries(LENS_KEYS.map((lens) => [lens, active.includes(lens) ? Math.round((perspectives.lenses[lens].weight * 100) / total) : 0]));
+}
+
+function perspectiveState(id) {
+  const saved = plainObject(appState.perspectives[id]);
+  const lens = (key) => ({ status: "Not Started", depth: "L0", interview: "", basis: "", ...plainObject(saved[key]) });
+  return {
+    pm: lens("pm"),
+    eng: lens("eng"),
+    arch: lens("arch"),
+    concepts: { ...plainObject(saved.concepts) },
+    evidence: typeof saved.evidence === "string" ? saved.evidence : "",
+    gaps: typeof saved.gaps === "string" ? saved.gaps : ""
+  };
+}
+
+function setPerspectiveField(id, path, value) {
+  if (!perspectiveFor(id)) return false;
+  const state = perspectiveState(id);
+  const [group, field] = path.split(".");
+  if (field && LENS_KEYS.includes(group)) {
+    if (!["status", "depth", "interview", "basis"].includes(field)) return false;
+    state[group][field] = value;
+    if (state[group].interview === "L3" && !L3_BASIS.includes(state[group].basis)) {
+      state[group].interview = "L2";
+      showMessage("L3 needs a practical exercise, scenario/design review or mock interview as evidence. Recorded as L2 instead; multiple-choice or self-checks cannot award L3.", true);
+    }
+  } else if (field && group === "concepts") {
+    state.concepts[field] = value;
+  } else if (["evidence", "gaps"].includes(group)) {
+    state[group] = value;
+  } else {
+    return false;
+  }
+  appState.perspectives[id] = state;
+  writeSavedState();
+  return true;
+}
+
+function classAttended(id) {
+  const value = String(progressFor(id)["Class attended"] || "").trim();
+  return Boolean(value) && !/^(no|n|false|0|not applicable)$/i.test(value);
+}
+
+function classStarted(id) {
+  return isCovered(id) || classAttended(id);
+}
+
+function techTarget(item) {
+  return Math.max(1, Math.min(2, depthRank(item.depth)));
+}
+
+// The existing Scaler "Learning depth" is the learner's own technical self-assessment, so it counts for the Engineer lens.
+function effectiveTechRank(id) {
+  return Math.max(depthRank(perspectiveState(id).eng.depth), depthRank(progressFor(id)["Learning depth"]));
+}
+
+function topicFoundationMet(id) {
+  const item = itemById.get(id);
+  return isAtLeastPractised(id) || Boolean(item && effectiveTechRank(id) >= techTarget(item));
+}
+
+function unmetPrereqs(info) {
+  return info.conceptPrereqs.filter((id) => !topicFoundationMet(id));
+}
+
+function conceptReady(info, state, concept) {
+  return (concept.requires || []).every((key) => depthRank(state.concepts[key]) >= 2)
+    && (concept.topics || []).every((id) => topicFoundationMet(id));
+}
+
+function nextConcept(info, state) {
+  return info.concepts.find((concept) => depthRank(state.concepts[concept.key]) < 2 && conceptReady(info, state, concept)) || null;
+}
+
+function topicLabel(id) {
+  const item = itemById.get(id);
+  return item ? `${id} ${item.name}` : id;
+}
+
+function learningSteps(info) {
+  const id = info.item.id;
+  const state = perspectiveState(id);
+  const primary = info.archKey ? "arch" : info.pmKey ? "pm" : "eng";
+  return [
+    { key: "business", label: "Business understanding", note: "PM lens L1+", required: Boolean(info.lenses.pm), done: depthRank(state.pm.depth) >= 1 },
+    { key: "technical", label: "Technical understanding", note: `Engineer lens ${DEPTH_ORDER[techTarget(info.item)]}+ or Scaler status Practised`, required: true, done: topicFoundationMet(id) },
+    { key: "architecture", label: "Architecture understanding", note: `Architect lens ${info.archKey ? "L2" : "L1"}+`, required: Boolean(info.lenses.arch), done: depthRank(state.arch.depth) >= (info.archKey ? 2 : 1) },
+    { key: "practical", label: "Practical application", note: "evidence recorded", required: info.archKey || info.pmKey || Boolean(info.projectStage), done: Boolean(state.evidence.trim()) },
+    { key: "interview", label: "Interview assessment", note: `${perspectives.lenses[primary].label} interview L2+`, required: info.archKey || info.pmKey, done: interviewRank(state[primary].interview) >= 2 },
+    { key: "gaps", label: "Learning gap identification", note: "remaining gaps noted", required: true, done: Boolean(state.gaps.trim()) }
+  ];
+}
+
+function nextTopicAction(info) {
+  const id = info.item.id;
+  const state = perspectiveState(id);
+  const missing = unmetPrereqs(info);
+  if (missing.length) {
+    return { topicId: missing[0], text: `Strengthen ${missing.map(topicLabel).join("; ")} first (Scaler status Practised or Engineer depth at target). Advanced ${id} concepts can wait.` };
+  }
+  if (!classStarted(id)) {
+    return { topicId: id, text: `Attend or self-study the Scaler class for ${id}, then mark it Attended. Preview only the business question until then.` };
+  }
+  const step = learningSteps(info).find((entry) => entry.required && !entry.done);
+  if (!step) return { topicId: id, done: true, text: "All required learning steps have evidence. Revisit only when an interview, exercise or project exposes a gap." };
+  if (step.key === "technical") {
+    const concept = nextConcept(info, state);
+    return { topicId: id, text: concept ? `Technical: learn "${concept.name}" to L2, then update the Engineer lens depth.` : `Technical: reach ${step.note} on this topic.` };
+  }
+  const texts = {
+    business: `Business: ${info.lenses.pm} (target PM lens L1).`,
+    architecture: `Architecture: ${info.lenses.arch} (target ${step.note}).`,
+    practical: info.projectStage ? `Practical: ${info.projectStage.name} - ${info.projectStage.deliverable}` : "Practical: apply the topic in a small exercise or linked project and record the evidence.",
+    interview: `Interview: answer a scenario question and record an interview level (${step.note}).`,
+    gaps: "Gaps: write down what you still cannot explain, build or justify."
+  };
+  return { topicId: id, text: texts[step.key] };
+}
+
+function threePerspectiveActions() {
+  if (!perspectives) return null;
+  const topics = coreScalerTopics();
+  const started = topics.filter((topic) => classStarted(topic.id));
+  const nextClass = topics.find((topic) => !classStarted(topic.id)) || null;
+  let arch = null;
+  let pm = null;
+  let blocked = null;
+  for (const topic of started) {
+    const info = perspectiveFor(topic.id);
+    const state = perspectiveState(topic.id);
+    const missing = unmetPrereqs(info);
+    if (!blocked && missing.length) {
+      blocked = { topicId: missing[0], text: `Foundation first: ${topicLabel(missing[0])} is a prerequisite for ${topicLabel(topic.id)}. Reach Practised or the Engineer target depth before advanced concepts.` };
+    }
+    if (!arch && missing.length) arch = blocked;
+    if (!arch) {
+      if (!topicFoundationMet(topic.id)) {
+        const concept = nextConcept(info, state);
+        arch = { topicId: topic.id, text: `${topicLabel(topic.id)} - technical foundation${concept ? `: learn "${concept.name}"` : ""} (Engineer lens ${DEPTH_ORDER[techTarget(topic)]}).` };
+      } else if (info.archKey && depthRank(state.arch.depth) < 2) {
+        arch = { topicId: topic.id, text: `${topicLabel(topic.id)} - architecture lens: ${info.lenses.arch}` };
+      } else if (info.archKey && !state.evidence.trim()) {
+        arch = { topicId: topic.id, text: `${topicLabel(topic.id)} - practical evidence: ${info.projectStage ? info.projectStage.deliverable : "apply the architecture view in a small design artefact"}` };
+      } else if (info.archKey && interviewRank(state.arch.interview) < 2) {
+        arch = { topicId: topic.id, text: `${topicLabel(topic.id)} - architect interview check: justify the design choices for this topic (target L2+).` };
+      }
+    }
+    if (!pm && !missing.length && info.pmKey) {
+      if (depthRank(state.pm.depth) < 2) {
+        pm = { topicId: topic.id, text: `${topicLabel(topic.id)} - business lens: ${info.lenses.pm} (PM lens L2).` };
+      } else if (interviewRank(state.pm.interview) < 2) {
+        pm = { topicId: topic.id, text: `${topicLabel(topic.id)} - product interview check: business value, success metrics and trade-offs (target L2+).` };
+      }
+    }
+    if (arch && pm) break;
+  }
+  return { arch, pm: pm || blocked, nextClass, started: started.length };
+}
+
+function interviewOptions(selected) {
+  return INTERVIEW_LEVELS.map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
+}
+
+function basisOptions(selected) {
+  return ASSESSMENT_BASIS.map((value) => `<option value="${escapeHtml(value)}" ${value === selected ? "selected" : ""}>${escapeHtml(value || "Choose...")}</option>`).join("");
+}
+
+function shortDepthOptions(selected) {
+  return DEPTH_ORDER.map((depth) => `<option value="${depth}" title="${escapeHtml(DEPTH_MEANING[depth])}" ${depth === (selected || "L0") ? "selected" : ""}>${depth}</option>`).join("");
+}
+
+function simpleOptions(values, selected) {
+  return values.map((value) => `<option value="${escapeHtml(value)}" ${value === selected ? "selected" : ""}>${escapeHtml(value)}</option>`).join("");
+}
+
+function keepOpen(key) {
+  return `data-keep-open="${escapeHtml(key)}" ${openDetails.has(key) ? "open" : ""}`;
+}
+
+function gotoTopicButton(id, label) {
+  return `<button class="link-button" type="button" data-goto-topic="${escapeHtml(id)}">${escapeHtml(label || topicLabel(id))}</button>`;
+}
+
+function renderLensBlock(info, state, lens, position) {
+  const meta = perspectives.lenses[lens];
+  const text = info.lenses[lens];
+  const id = info.item.id;
+  const lensState = state[lens];
+  const field = (name) => `data-persp-id="${escapeHtml(id)}" data-persp-field="${lens}.${name}"`;
+  const body = text
+    ? `<p>${escapeHtml(text)}</p>
+      <div class="persp-controls">
+        <label>Status<select ${field("status")}>${statusOptions(lensState.status)}</select></label>
+        <label>Depth<select ${field("depth")}>${shortDepthOptions(lensState.depth)}</select></label>
+        <label>Interview<select ${field("interview")}>${interviewOptions(lensState.interview)}</select></label>
+        <label>Assessed by<select ${field("basis")}>${basisOptions(lensState.basis)}</select></label>
+      </div>`
+    : `<p class="muted">Not a priority for this topic: ${escapeHtml(info.skips[lens])}</p>`;
+  return `<section class="persp-lens lens-${lens}">
+    <h4>${position}. ${escapeHtml(meta.label)} <span>${escapeHtml(meta.short)} - ${escapeHtml(meta.career)}</span></h4>
+    ${body}
+  </section>`;
+}
+
+function renderProjectContext(info) {
+  const stage = info.projectStage;
+  if (stage) {
+    return `<div class="detail-block"><strong>Practical project - ${escapeHtml(perspectives.project.name)}, stage ${escapeHtml(stage.id)}: ${escapeHtml(stage.name)}</strong>
+      <ul class="plain-list compact"><li><b>Product:</b> ${escapeHtml(stage.pm)}</li><li><b>Engineering:</b> ${escapeHtml(stage.eng)}</li><li><b>Architecture:</b> ${escapeHtml(stage.arch)}</li><li><b>Deliverable:</b> ${escapeHtml(stage.deliverable)}</li></ul></div>`;
+  }
+  const projects = projectsRelatedToItem(info.item);
+  const note = info.projectNote ? `<div class="detail-block"><strong>Project note:</strong> ${escapeHtml(info.projectNote)}</div>` : "";
+  const linked = projects.length
+    ? `<div class="detail-block"><strong>Practical context:</strong> ${projects.map((project) => `<span class="pill">${escapeHtml(project.id)} ${escapeHtml(project.name)}</span>`).join(" ")}</div>`
+    : `<div class="detail-block"><strong>Practical context:</strong> No natural project fit; use a small focused example rather than forcing the CO2 project.</div>`;
+  return note + linked;
+}
+
+function renderPerspectiveSection(item) {
+  const info = perspectiveFor(item.id);
+  if (!info) return "";
+  const state = perspectiveState(item.id);
+  const action = nextTopicAction(info);
+  const weights = lensWeights(info);
+  const steps = learningSteps(info);
+  const upcoming = nextConcept(info, state);
+  const prereqs = info.conceptPrereqs.length
+    ? info.conceptPrereqs.map((id) => `<span class="pill ${topicFoundationMet(id) ? "is-met" : "is-unmet"}">${topicFoundationMet(id) ? "\u2713" : "\u2717"} ${escapeHtml(topicLabel(id))}</span>`).join(" ")
+    : "None beyond the course order.";
+  const conceptRows = info.concepts.map((concept) => {
+    const ready = conceptReady(info, state, concept);
+    const needs = [
+      ...(concept.requires || []).filter((key) => depthRank(state.concepts[key]) < 2).map((key) => (info.concepts.find((entry) => entry.key === key) || { name: key }).name),
+      ...(concept.topics || []).filter((id) => !topicFoundationMet(id))
+    ];
+    const flag = upcoming && upcoming.key === concept.key ? `<span class="concept-flag">Recommended next</span>` : !ready ? `<span class="concept-flag is-locked">Needs: ${escapeHtml(needs.join(", "))}</span>` : "";
+    return `<li class="concept-row"><span>${escapeHtml(concept.name)} ${flag}</span>
+      <select aria-label="Depth for ${escapeHtml(concept.name)}" data-persp-id="${escapeHtml(item.id)}" data-persp-field="concepts.${escapeHtml(concept.key)}">${shortDepthOptions(state.concepts[concept.key])}</select></li>`;
+  }).join("");
+  const exercises = (perspectives.exercises || []).filter((exercise) => exercise.unlock_topic === item.id);
+  return `<div class="persp-next ${action.done ? "is-done" : ""}"><strong>Next learning action:</strong> ${escapeHtml(action.text)}${action.topicId !== item.id ? ` ${gotoTopicButton(action.topicId, `Open ${action.topicId}`)}` : ""}</div>
+  <details class="persp-section" ${keepOpen(`persp-${item.id}`)}>
+    <summary>Three-Perspective Learning (recommended): business, technical, architecture</summary>
+    <div class="persp-body">
+      <p class="muted">Career priority for this topic: Architect ${weights.arch}% - Engineer foundation ${weights.eng}% - Product Manager ${weights.pm}%. Teaching order follows the learning sequence below.</p>
+      <div class="detail-block"><strong>Concept prerequisites:</strong> ${prereqs}</div>
+      <ol class="persp-steps">${steps.map((step) => `<li class="${step.done ? "is-done" : step.required ? "" : "is-optional"}"><span aria-hidden="true">${step.done ? "\u2713" : step.required ? "\u25CB" : "\u2013"}</span> ${escapeHtml(step.label)} <small>${escapeHtml(step.required ? step.note : "optional here")}</small></li>`).join("")}</ol>
+      <div class="persp-grid">${LENS_KEYS.map((lens, index) => renderLensBlock(info, state, lens, index + 1)).join("")}</div>
+      <div class="detail-block"><strong>Concepts and dependencies</strong> <small class="muted">(depth per concept; L2 unlocks dependants)</small><ul class="concept-list">${conceptRows}</ul></div>
+      ${renderProjectContext(info)}
+      ${exercises.length ? `<div class="detail-block"><strong>Architecture exercise:</strong> ${exercises.map((exercise) => `<span class="pill">${escapeHtml(exercise.id)} ${escapeHtml(exercise.title)}</span>`).join(" ")} <a class="text-link" href="#career-view" data-open-career="exercises">Open exercises</a></div>` : ""}
+      <div class="note-fields">
+        <label>Class attended (date or Yes)
+          <input type="text" data-item-id="${escapeHtml(item.id)}" data-field="Class attended" value="${escapeHtml(progressFor(item.id)["Class attended"])}" placeholder="e.g. 2026-12-20">
+        </label>
+        <label>Practical project evidence
+          <input type="text" data-persp-id="${escapeHtml(item.id)}" data-persp-field="evidence" value="${escapeHtml(state.evidence)}" placeholder="Notebook, repo, design doc...">
+        </label>
+        <label class="span-2">Remaining learning gaps
+          <textarea data-persp-id="${escapeHtml(item.id)}" data-persp-field="gaps" placeholder="What can you not yet explain, build or justify?">${escapeHtml(state.gaps)}</textarea>
+        </label>
+      </div>
+      <button class="button button-primary" type="button" data-prompt-item-id="${escapeHtml(item.id)}" data-prompt-mode="three">Build Three-Perspective prompt</button>
+    </div>
+  </details>`;
+}
+
+function lensStateLine(id, lens) {
+  const state = perspectiveState(id)[lens];
+  return `status ${state.status}, depth ${state.depth}, interview ${state.interview || "not assessed"}${state.basis ? ` (${state.basis})` : ""}`;
+}
+
+function promptThreePerspective(item) {
+  const info = perspectiveFor(item.id);
+  const state = perspectiveState(item.id);
+  const scaler = progressFor(item.id);
+  const weights = lensWeights(info);
+  const path = pathByTopic.get(item.id) || { architect_additional_ids: [], ai_pm_additional_ids: [] };
+  const prereqLines = info.conceptPrereqs.map((id) => `${topicLabel(id)}: Scaler status ${progressFor(id)["Status"]}, technical depth ${DEPTH_ORDER[effectiveTechRank(id)]} - ${topicFoundationMet(id) ? "met" : "NOT met"}`);
+  const completed = info.conceptPrereqs.filter((id) => topicFoundationMet(id)).map(topicLabel);
+  const extras = (ids) => [...new Set(ids)].map((id) => itemById.get(id)).filter((extra) => extra && !isDone(extra.id))
+    .map((extra) => `${extra.id} ${extra.name} (status ${progressFor(extra.id)["Status"]}, depth ${progressFor(extra.id)["Learning depth"]})`);
+  const archExtras = extras(path.architect_additional_ids);
+  const pmExtras = extras(path.ai_pm_additional_ids).filter((line) => !archExtras.includes(line));
+  const concepts = info.concepts.map((concept) => {
+    const needs = (concept.requires || []).map((key) => (info.concepts.find((entry) => entry.key === key) || { name: key }).name);
+    const topicNeeds = (concept.topics || []).map(topicLabel);
+    const ready = conceptReady(info, state, concept);
+    return `- ${concept.name} [my depth ${state.concepts[concept.key] || "L0"}]${needs.length || topicNeeds.length ? `; requires: ${[...needs, ...topicNeeds].join(", ")}` : ""}${ready ? "" : " - prerequisite not yet met, teach later"}`;
+  });
+  const stage = info.projectStage;
+  const stages = (perspectives.project.stages || []);
+  const previous = stage ? stages.slice(0, stages.indexOf(stage)).filter((entry) => perspectiveState(entry.topic).evidence.trim()).map((entry) => `${entry.id} ${entry.name}`) : [];
+  const projects = projectsRelatedToItem(item);
+  const project = stage
+    ? [`Continuous project: ${perspectives.project.name} - stage ${stage.id} "${stage.name}". ${perspectives.project.summary}`,
+      `Product requirement: ${stage.pm}`, `Engineering implementation: ${stage.eng}`, `Architecture decision: ${stage.arch}`, `Deliverable: ${stage.deliverable}`,
+      `Earlier stages with recorded evidence: ${previous.length ? previous.join("; ") : "none recorded yet - check what I have before building on earlier stages"}.`].join("\n")
+    : `${info.projectNote ? `${info.projectNote}\n` : ""}${projects.length ? `Related portfolio projects: ${projects.map((entry) => `${entry.id} ${entry.name}`).join("; ")}.` : "No natural project fit. Use one small focused example; do not force the vehicle CO2 project onto this topic."}`;
+  const exercises = (perspectives.exercises || []).filter((exercise) => exercise.unlock_topic === item.id);
+  const lensSection = (lens, number, heading) => {
+    const meta = perspectives.lenses[lens];
+    return info.lenses[lens]
+      ? `${number}. ${heading} - ${meta.label} (${meta.career}; about ${weights[lens]}% of the session)\nTopic-specific focus: ${info.lenses[lens]}\nMy current state: ${lensStateLine(item.id, lens)}.`
+      : `${number}. ${heading} - ${meta.label}: skip for this topic. Reason: ${info.skips[lens]}`;
+  };
+  return [
+    "Act as my patient, rigorous, interactive tutor and career coach. Use Three-Perspective Learning for this ONE Scaler topic: connect the business view (AI Product Manager), the technical view (AI Engineer) and the architecture view (AI Solution Architect) in one integrated lesson. Do not turn it into three separate courses.",
+    "MY BACKGROUND AND CAREER PRIORITIES",
+    "Background: about 12 years of engineering experience; Senior Technical Lead in model-based development (MATLAB, Simulink, Stateflow, Embedded C, AUTOSAR, MIL/SIL testing and automation). I am learning AI/ML through Scaler. Treat me as a senior engineer who is new to AI/ML, not as a fresh graduate: connect ideas to requirements, V-model traceability, verification and safety thinking I already know, but do not assume AI production experience.",
+    "Primary career target: AI Solution Architect / AI Technical Architect (highest priority). Secondary target: AI Product Manager (keep meaningful, independent product learning). AI Engineer is the shared technical foundation, not a third career target.",
+    "SELECTED SCALER TOPIC",
+    `${item.id} - ${item.name} (${item.module} / ${item.submodule}; ${item.type}; workbook target depth ${item.depth}).`,
+    `Scaler concepts: ${item.concepts}`,
+    `Scaler practice task: ${item.practice}`,
+    `Completion evidence: ${item.completion}`,
+    "MY TRACKER STATE (planning aid, not proof of mastery)",
+    `Scaler learning status: ${scaler["Status"]}. Scaler learning depth: ${scaler["Learning depth"]}. Class attended: ${String(scaler["Class attended"] || "").trim() || "not recorded"}.`,
+    `Practical evidence recorded: ${state.evidence.trim() || "none"}. Remaining gaps I noted: ${state.gaps.trim() || "none noted"}.`,
+    `Concept prerequisites: ${prereqLines.length ? prereqLines.join("; ") : "none beyond the course order"}.`,
+    `Completed prerequisites: ${completed.length ? completed.join("; ") : "none recorded"}. If any prerequisite is NOT met, first check it with one diagnostic question and teach only the missing foundation before returning to this topic.`,
+    "THE THREE PERSPECTIVES FOR THIS TOPIC",
+    lensSection("pm", 1, "Business understanding"),
+    lensSection("eng", 2, "Technical understanding"),
+    lensSection("arch", 3, "Architecture understanding"),
+    "CONCEPTS IN DEPENDENCY ORDER (teach in this order; do not jump ahead)",
+    concepts.join("\n"),
+    "RELEVANT ADDITIONAL CAREER REQUIREMENTS (only mention where they genuinely connect to this topic)",
+    `Architect: ${archExtras.length ? archExtras.join("; ") : "none outstanding for this topic"}.`,
+    `AI Product Manager: ${pmExtras.length ? pmExtras.join("; ") : "none outstanding beyond the shared items"}.`,
+    "PRACTICAL PROJECT CONTEXT",
+    project,
+    ...(exercises.length ? ["ARCHITECTURE DECISION EXERCISE FOR LATER IN THE SESSION", exercises.map((exercise) => `${exercise.id} ${exercise.title}: ${exercise.scenario} Decisions: ${exercise.decisions.join(" ")}`).join("\n")] : []),
+    "LEARNING SEQUENCE",
+    "1. Business understanding: why this concept is needed, the user/business problem, value, success metric, limitation. Keep this short.\n2. Technical understanding: fundamentals first, then how the algorithm works, data preparation, training, evaluation, debugging, limitations.\n3. Architecture understanding: model-selection justification, integration, data flow, serving, deployment, security, scalability, reliability, monitoring, maintenance and trade-offs, only as deep as this topic supports.\n4. Practical application: one hands-on task tied to the project context above.\n5. Interview assessment (see below).\n6. Learning gap identification: list what I still cannot explain, build or justify.",
+    "INTERVIEW ASSESSMENT",
+    `${info.lenses.pm ? "AI Product Manager: Can I identify the business value? Define product success metrics? Explain product trade-offs?\n" : ""}AI Engineer: Can I explain the algorithm? Implement it? Evaluate and debug it?\n${info.lenses.arch ? "AI Solution Architect: Can I design an end-to-end solution that uses it? Justify architecture choices? Evaluate technical and business trade-offs?\n" : ""}Rate each assessed perspective L1 (basic understanding), L2 (can explain and apply independently) or L3 (can independently justify decisions and handle realistic scenarios). Never award L3 from multiple-choice answers or self-assessment; L3 needs my own explanation plus a practical exercise or realistic scenario.`,
+    "TUTOR BEHAVIOUR",
+    "1. Teach fundamentals before testing.\n2. Use simple explanations suitable for a beginner in this topic.\n3. Use examples from the vehicle CO2 emissions project where appropriate, and only where they fit.\n4. Label every point clearly as a BUSINESS, ENGINEERING or ARCHITECTURE decision.\n5. Ask one question at a time and wait for my answer.\n6. Evaluate my actual reasoning, not keywords.\n7. Correct mistakes directly and explain why.\n8. Avoid unnecessary encouragement or praise.\n9. Never assume a concept is completed; ask me to demonstrate it.\n10. Adapt difficulty to what I have demonstrated.\n11. Identify missing prerequisites and teach them first.\n12. Recommend only relevant next steps.",
+    "Start with one short diagnostic question about this topic, then stop and wait. At the end of the session, give me: a recap; the interview level you observed for each assessed perspective with the evidence basis; concepts I should mark L2+; remaining gaps; and the single next learning action. Do not update my tracker for me. Do not describe portfolio simulations as production experience. Never ask me to paste confidential, employer or client data."
+  ].join("\n\n");
+}
+
+function exerciseState(id) {
+  return { status: "Not Started", response: "", ...plainObject(appState.exercises[id]) };
+}
+
+function promptForExercise(exercise) {
+  const state = exerciseState(exercise.id);
+  const stage = exercise.project_stage ? (perspectives.project.stages || []).find((entry) => entry.id === exercise.project_stage) : null;
+  return [
+    "Act as a senior AI Solution Architect running an architecture decision exercise with me. I am an experienced embedded/model-based engineer moving into AI architecture. Evaluate my reasoning; there is no single predefined correct answer.",
+    `Exercise ${exercise.id}: ${exercise.title}`,
+    `Related Scaler topic: ${topicLabel(exercise.unlock_topic)} (my Scaler status: ${progressFor(exercise.unlock_topic)["Status"]}).`,
+    stage ? `Project context: ${perspectives.project.name}, stage ${stage.id} "${stage.name}". ${stage.arch}` : "",
+    `Scenario: ${exercise.scenario}`,
+    `Decisions to make:\n${exercise.decisions.map((question, index) => `${index + 1}. ${question}`).join("\n")}`,
+    state.response.trim() ? `My current answer:\n${state.response.trim()}` : "I have not written an answer yet. Ask me for my decision on the first question.",
+    "HOW TO RUN THE EXERCISE",
+    "1. Take the decisions one at a time. Ask one question, then wait for my answer.\n2. For each answer, evaluate my reasoning: the advantages and disadvantages I identified, the trade-offs I missed (cost, latency, reliability, security, operability, team skills, business value), and the assumptions I should state.\n3. Challenge me with one realistic follow-up constraint (for example a failure, a regulation change or a cost limit) and ask how my decision changes.\n4. Do not reward picking an option; reward justified reasoning. Correct factual mistakes directly.\n5. Clearly separate business, engineering and architecture considerations.",
+    "At the end: summarise my decisions as an Architecture Decision Record (problem, context and constraints, options, selected solution, reason, advantages, disadvantages, risks, consequences, conditions for revisiting); rate my architecture reasoning L1, L2 or L3 with the evidence; and list the gaps to study. L3 requires that I justified decisions under the realistic follow-up constraint. Do not update my tracker for me."
+  ].filter(Boolean).join("\n\n");
+}
+
+function marketState(track) {
+  const saved = plainObject(appState.market[track]);
+  return { reviewedOn: "", jdCount: "", ...Object.fromEntries(MARKET_FIELDS.map(([key]) => [key, ""])), ...saved };
+}
+
+function marketStatus(track) {
+  const state = marketState(track);
+  if (!state.reviewedOn) return { level: "none", text: "Not validated: no job descriptions recorded. The competency list is a roadmap baseline, not a current market analysis." };
+  const reviewed = new Date(state.reviewedOn);
+  const age = Math.floor((Date.now() - reviewed.getTime()) / 86400000);
+  const count = Number(state.jdCount) || 0;
+  if (Number.isNaN(age)) return { level: "none", text: "The review date is not valid; enter the date you checked the job descriptions." };
+  if (age > MARKET_STALE_DAYS) return { level: "stale", text: `Stale: last checked ${state.reviewedOn} (${age} days ago, ${count} job descriptions). Re-check before relying on it.` };
+  if (count < MARKET_MIN_SAMPLE) return { level: "limited", text: `Limited sample: ${count} job description${count === 1 ? "" : "s"} checked on ${state.reviewedOn}. Use at least ${MARKET_MIN_SAMPLE} before drawing conclusions.` };
+  return { level: "ok", text: `Checked against ${count} job descriptions on ${state.reviewedOn} (${age} days ago). Valid only for the sources you recorded.` };
+}
+
+function promptForMarket(track) {
+  const comps = (perspectives.competencies || []).filter((comp) => comp.tracks.includes(track));
+  const lines = comps.map((comp) => `- ${comp.id} ${comp.name}${comp.tracks.length > 1 ? " (shared with the other track)" : ""}; Scaler coverage: ${comp.topics.map(topicLabel).join(", ") || "none"}; additional roadmap items: ${comp.extras.join(", ") || "none"}`);
+  return [
+    `Act as a careful job-market analyst. I am targeting ${TRACK_LABEL[track]} roles at a senior level, coming from about 12 years of embedded / model-based development engineering (Senior Technical Lead) and learning AI/ML through Scaler.`,
+    `I will paste several real, recent ${TRACK_LABEL[track]} job descriptions in my next messages. Analyse ONLY the job descriptions I paste. Analyse this track on its own; do not mix in ${track === "arch" ? "AI Product Manager" : "AI Solution Architect"} requirements.`,
+    "For the pasted job descriptions, report:\n1. Frequently requested competencies, with how many of the job descriptions mention each.\n2. Experience expectations (years, domains).\n3. Seniority expectations (scope, leadership, stakeholders).\n4. Technical responsibilities.\n5. Business responsibilities.\n6. Missing skills compared with my competency list below.\n7. Scaler syllabus coverage of each frequent competency (covered / partly / not covered).\n8. Additional relevant learning requirements beyond Scaler.",
+    "Rules: Do not add a skill merely because it is popular; include it only if it appears in the pasted job descriptions or is required to perform a responsibility they describe. Give the count behind every claim. State the sample size, dates and sources, and say clearly that conclusions apply only to this sample. Do not claim the analysis reflects the whole current market. If I paste fewer than 5 job descriptions, warn that the sample is too small.",
+    "MY CURRENT COMPETENCY BASELINE",
+    lines.join("\n"),
+    "Finish with short text I can paste into my tracker fields: frequent competencies; experience and seniority expectations; technical and business responsibilities; missing skills; validated additional learning.",
+    "Ask me to paste the first job description now."
+  ].join("\n\n");
+}
+
+function adrComplete(adr) {
+  return Boolean(String(adr.decision || "").trim() && String(adr.reason || "").trim());
+}
+
+function adrTopics(adr) {
+  return [...expandSkillReferences(adr.topics || "")];
+}
+
+function competencyStatus(comp, track) {
+  const targetRank = depthRank((comp.target && comp.target[track]) || "L2");
+  let depth = 0;
+  let interview = 0;
+  const evidence = [];
+  comp.topics.forEach((id) => {
+    const state = perspectiveState(id);
+    comp.lenses.forEach((lens) => {
+      depth = Math.max(depth, lens === "eng" ? effectiveTechRank(id) : depthRank(state[lens].depth));
+      interview = Math.max(interview, interviewRank(state[lens].interview));
+    });
+    if (state.evidence.trim()) evidence.push(`${id} practical evidence`);
+  });
+  comp.extras.forEach((id) => {
+    const progress = progressFor(id);
+    depth = Math.max(depth, depthRank(progress["Learning depth"]));
+    if (String(progress["Implementation evidence"] || "").trim()) evidence.push(`${id} evidence`);
+  });
+  const adrs = appState.adrs.filter((adr) => adrComplete(adr) && (comp.uses_adrs || adrTopics(adr).some((id) => comp.topics.includes(id))));
+  if (adrs.length) evidence.push(`${adrs.length} complete ADR${adrs.length === 1 ? "" : "s"}`);
+  const exercises = (perspectives.exercises || []).filter((exercise) => exercise.competencies.includes(comp.id) && REVIEWED_EXERCISE.includes(exerciseState(exercise.id).status));
+  if (exercises.length) evidence.push(`${exercises.length} reviewed exercise${exercises.length === 1 ? "" : "s"}`);
+  const covered = comp.topics.filter((id) => isCovered(id));
+  const missingExtras = comp.extras.filter((id) => !isAtLeastPractised(id));
+  const state = depth >= targetRank && evidence.length && interview >= 2
+    ? "Demonstrated"
+    : depth || evidence.length || interview ? "Developing" : "Missing";
+  return { depth, targetRank, interview, evidence, covered, missingExtras, state };
+}
+
+function evaluateTrack(track) {
+  const rows = (perspectives.competencies || []).filter((comp) => comp.tracks.includes(track)).map((comp) => ({ comp, ...competencyStatus(comp, track) }));
+  const counts = { Demonstrated: 0, Developing: 0, Missing: 0 };
+  rows.forEach((row) => { counts[row.state] += 1; });
+  return { rows, counts };
+}
+
+function stateChip(state) {
+  return `<span class="state-chip state-${state.toLowerCase()}">${escapeHtml(state)}</span>`;
+}
+
+function competencyRow(row, track) {
+  const { comp } = row;
+  return `<details class="comp-row" ${keepOpen(`comp-${track}-${comp.id}`)}>
+    <summary><span class="comp-name">${escapeHtml(comp.name)}</span>${stateChip(row.state)}<small>Depth ${DEPTH_ORDER[row.depth]} / target ${DEPTH_ORDER[row.targetRank]} - Interview ${row.interview ? `L${row.interview}` : "not assessed"}</small></summary>
+    <div class="comp-body">
+      <div><strong>Required competency:</strong> ${escapeHtml(comp.name)} at ${DEPTH_ORDER[row.targetRank]}, assessed through the ${comp.lenses.map((lens) => perspectives.lenses[lens].label).join(" / ")} lens.</div>
+      <div><strong>Scaler coverage:</strong> ${row.covered.length}/${comp.topics.length} topics attended or later (coverage is not readiness). ${comp.topics.map((id) => gotoTopicButton(id, `${id} ${progressFor(id)["Status"]}`)).join(" ")}</div>
+      <div><strong>Practical evidence:</strong> ${row.evidence.length ? escapeHtml(row.evidence.join("; ")) : "None recorded yet."}</div>
+      <div><strong>Additional learning:</strong> ${row.missingExtras.length ? row.missingExtras.map((id) => `<span class="pill">${escapeHtml(topicLabel(id))}</span>`).join(" ") : "No outstanding additional items."}</div>
+    </div>
+  </details>`;
+}
+
+function trackEvidenceLine(track) {
+  if (track === "arch") {
+    const adrs = appState.adrs.filter(adrComplete).length;
+    const exercises = (perspectives.exercises || []).filter((exercise) => REVIEWED_EXERCISE.includes(exerciseState(exercise.id).status)).length;
+    return `Architecture evidence: ${adrs} complete ADR${adrs === 1 ? "" : "s"}, ${exercises} tutor-reviewed architecture exercise${exercises === 1 ? "" : "s"}.`;
+  }
+  const pmTopics = [...keyTopics.pm].filter((id) => depthRank(perspectiveState(id).pm.depth) >= 2);
+  const pmEvidence = [...keyTopics.pm].filter((id) => perspectiveState(id).evidence.trim());
+  return `Product strategy and business evidence: ${pmTopics.length} key topics at PM lens L2+, ${pmEvidence.length} with practical evidence.`;
+}
+
+function renderTrackPanel(track) {
+  const { rows, counts } = evaluateTrack(track);
+  const shared = rows.filter((row) => row.comp.tracks.length > 1);
+  const specific = rows.filter((row) => row.comp.tracks.length === 1);
+  const l2 = rows.filter((row) => row.interview >= 2).length;
+  const l3 = rows.filter((row) => row.interview >= 3).length;
+  const market = marketStatus(track);
+  return `<article class="panel track-panel track-${track}">
+    <p class="eyebrow">${track === "arch" ? "Primary target" : "Secondary target"}</p>
+    <h3>${escapeHtml(TRACK_LABEL[track])} readiness</h3>
+    <div class="state-counts">${["Demonstrated", "Developing", "Missing"].map((state) => `<span class="state-chip state-${state.toLowerCase()}">${counts[state]} ${state.toLowerCase()}</span>`).join("")}<span class="muted">of ${rows.length} competencies</span></div>
+    <p class="muted">Interview readiness: ${l2} competencies assessed at L2+, ${l3} at L3. ${escapeHtml(trackEvidenceLine(track))}</p>
+    <p class="market-line market-${market.level}">${escapeHtml(market.text)}</p>
+    <h4>Shared competencies (count for both tracks)</h4>
+    ${shared.map((row) => competencyRow(row, track)).join("")}
+    <h4>${track === "arch" ? "Architect" : "Product Manager"}-specific competencies</h4>
+    ${specific.map((row) => competencyRow(row, track)).join("")}
+  </article>`;
+}
+
+function renderFoundationPanel() {
+  const topics = coreScalerTopics().filter((topic) => classStarted(topic.id));
+  const met = topics.filter((topic) => topicFoundationMet(topic.id));
+  const gaps = topics.filter((topic) => !topicFoundationMet(topic.id)).slice(0, 6);
+  return `<article class="panel foundation-panel">
+    <p class="eyebrow">Shared technical foundation</p>
+    <h3>AI Engineer competencies</h3>
+    <p class="muted">${met.length} of ${topics.length} attended core topics meet their technical target (Engineer depth at target or Scaler status Practised). The Engineer lens supports both career tracks; it is not a third career target.</p>
+    <div class="pill-list">${gaps.length ? gaps.map((topic) => gotoTopicButton(topic.id, `${topic.id} below ${DEPTH_ORDER[techTarget(topic)]}`)).join("") : `<span class="pill">No technical gaps on attended topics.</span>`}</div>
+  </article>`;
+}
+
+function stageState(stage) {
+  const info = perspectiveFor(stage.topic);
+  if (perspectiveState(stage.topic).evidence.trim()) return "Evidence recorded";
+  if (!classStarted(stage.topic)) return "Upcoming";
+  return info && unmetPrereqs(info).length ? "Prerequisites first" : "Ready to build";
+}
+
+function renderProjectStages() {
+  const project = perspectives.project;
+  return `<p class="muted">${escapeHtml(project.summary)} Each stage connects a product requirement, an engineering implementation and an architecture decision. Record evidence in the topic's Three-Perspective section.</p>
+  <ol class="stage-progress">${project.stages.map((stage) => {
+    const state = stageState(stage);
+    return `<li><details ${keepOpen(`stage-${stage.id}`)}>
+      <summary><span>${escapeHtml(stage.id)} - ${escapeHtml(stage.name)}</span><span class="state-chip state-${state === "Evidence recorded" ? "demonstrated" : state === "Ready to build" ? "developing" : "missing"}">${escapeHtml(state)}</span></summary>
+      <ul class="plain-list compact"><li><b>Scaler topic:</b> ${gotoTopicButton(stage.topic)}</li><li><b>Product:</b> ${escapeHtml(stage.pm)}</li><li><b>Engineering:</b> ${escapeHtml(stage.eng)}</li><li><b>Architecture:</b> ${escapeHtml(stage.arch)}</li><li><b>Deliverable:</b> ${escapeHtml(stage.deliverable)}</li></ul>
+    </details></li>`;
+  }).join("")}</ol>`;
+}
+
+function renderExercises() {
+  return (perspectives.exercises || []).map((exercise) => {
+    const state = exerciseState(exercise.id);
+    const available = classStarted(exercise.unlock_topic);
+    return `<details class="exercise-card" ${keepOpen(`exercise-${exercise.id}`)}>
+      <summary><span>${escapeHtml(exercise.id)} - ${escapeHtml(exercise.title)}</span><span class="state-chip ${REVIEWED_EXERCISE.includes(state.status) ? "state-demonstrated" : state.status === "Drafted" ? "state-developing" : "state-missing"}">${escapeHtml(state.status)}</span></summary>
+      <div class="exercise-body">
+        <p class="eligibility-box ${available ? "" : "is-locked"}"><strong>${available ? "Available" : "Recommended later"}:</strong> ${available ? "" : "Attend "}${escapeHtml(topicLabel(exercise.unlock_topic))} ${available ? "has been attended." : "first. You can still read the scenario."}</p>
+        <p>${escapeHtml(exercise.scenario)}</p>
+        <ol class="plain-list compact">${exercise.decisions.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ol>
+        <label class="stack-label">Your decisions and reasoning (advantages, disadvantages, trade-offs)
+          <textarea data-ex-id="${escapeHtml(exercise.id)}" data-ex-field="response" rows="5" placeholder="Decision, why, what you gave up, what would change your mind...">${escapeHtml(state.response)}</textarea>
+        </label>
+        <label class="stack-label">Exercise status
+          <select data-ex-id="${escapeHtml(exercise.id)}" data-ex-field="status">${simpleOptions(EXERCISE_STATUS, state.status)}</select>
+        </label>
+        <div class="button-row">
+          <button class="button button-primary" type="button" data-prompt-exercise="${escapeHtml(exercise.id)}">Build tutor evaluation prompt</button>
+          <button class="button button-secondary" type="button" data-adr-from-exercise="${escapeHtml(exercise.id)}">Start ADR from this exercise</button>
+        </div>
+      </div>
+    </details>`;
+  }).join("");
+}
+
+function renderAdrs() {
+  if (!appState.adrs.length) return `<p class="muted">No ADRs yet. Start one from an architecture exercise or with New ADR. Each complete ADR (selected solution and reason filled in) counts as architecture evidence.</p>`;
+  return appState.adrs.map((adr) => {
+    const field = (name) => `data-adr-id="${escapeHtml(adr.id)}" data-adr-field="${name}"`;
+    return `<details class="adr-card" ${keepOpen(`adr-${adr.id}`)}>
+      <summary><span>${escapeHtml(adr.id)} - ${escapeHtml(adr.title || "Untitled decision")}</span><span class="state-chip ${adrComplete(adr) ? "state-demonstrated" : "state-developing"}">${escapeHtml(adr.status || "Proposed")}${adrComplete(adr) ? "" : " - incomplete"}</span></summary>
+      <div class="adr-body">
+        <div class="adr-meta">
+          <label class="stack-label">Title<input type="text" ${field("title")} value="${escapeHtml(adr.title || "")}"></label>
+          <label class="stack-label">Status<select ${field("status")}>${simpleOptions(ADR_STATUS, adr.status || "Proposed")}</select></label>
+          <label class="stack-label">Related topics / exercise<input type="text" ${field("topics")} value="${escapeHtml(adr.topics || "")}" placeholder="S065, AX01"></label>
+        </div>
+        ${ADR_FIELDS.map(([name, label]) => `<label class="stack-label">${escapeHtml(label)}<textarea ${field(name)} rows="2">${escapeHtml(adr[name] || "")}</textarea></label>`).join("")}
+        <p class="muted">Created ${escapeHtml(formatStamp(adr.createdAt))}; updated ${escapeHtml(formatStamp(adr.updatedAt))}.</p>
+        <div class="button-row">
+          <button class="button button-secondary" type="button" data-adr-copy="${escapeHtml(adr.id)}">Copy as Markdown</button>
+          <button class="button button-danger" type="button" data-adr-delete="${escapeHtml(adr.id)}">Delete ADR</button>
+        </div>
+      </div>
+    </details>`;
+  }).join("");
+}
+
+function renderMarketPanels() {
+  return ["arch", "pm"].map((track) => {
+    const state = marketState(track);
+    const status = marketStatus(track);
+    const field = (name) => `data-market-track="${track}" data-market-field="${name}"`;
+    return `<article class="market-card">
+      <h4>${escapeHtml(TRACK_LABEL[track])}</h4>
+      <p class="market-line market-${status.level}">${escapeHtml(status.text)}</p>
+      <div class="adr-meta">
+        <label class="stack-label">Date checked<input type="date" ${field("reviewedOn")} value="${escapeHtml(state.reviewedOn)}"></label>
+        <label class="stack-label">Job descriptions reviewed<input type="number" min="0" step="1" inputmode="numeric" ${field("jdCount")} value="${escapeHtml(state.jdCount)}"></label>
+      </div>
+      ${MARKET_FIELDS.map(([name, label]) => `<label class="stack-label">${escapeHtml(label)}<textarea rows="2" ${field(name)}>${escapeHtml(state[name])}</textarea></label>`).join("")}
+      <button class="button button-primary" type="button" data-prompt-market="${track}">Build job-description analysis prompt</button>
+    </article>`;
+  }).join("");
+}
+
+function renderCareer() {
+  if (!roadmap) return;
+  if (!perspectives) {
+    $("#career-tracks").innerHTML = `<p class="notice notice-warm">Three-Perspective data (perspectives.json) could not be loaded. Existing dashboard features still work.</p>`;
+    ["#co2-project", "#exercise-list", "#adr-list", "#market-panels"].forEach((selector) => { $(selector).innerHTML = ""; });
+    return;
+  }
+  $("#career-tracks").innerHTML = renderTrackPanel("arch") + renderTrackPanel("pm") + renderFoundationPanel();
+  $("#co2-project").innerHTML = renderProjectStages();
+  $("#exercise-list").innerHTML = renderExercises();
+  $("#adr-list").innerHTML = renderAdrs();
+  $("#market-panels").innerHTML = renderMarketPanels();
+}
+
+function renderReadinessSummary() {
+  const box = $("#readiness-summary");
+  if (!box) return;
+  if (!perspectives) {
+    box.innerHTML = `<p class="muted">Three-Perspective data is unavailable; career readiness cannot be shown.</p>`;
+    return;
+  }
+  const actions = threePerspectiveActions();
+  const card = (track) => {
+    const { rows, counts } = evaluateTrack(track);
+    const missing = rows.filter((row) => row.state !== "Demonstrated").slice(0, 3).map((row) => row.comp.name);
+    const action = actions[track];
+    return `<div class="readiness-card track-${track}">
+      <strong>${escapeHtml(TRACK_LABEL[track])}</strong>
+      <div class="state-counts">${["Demonstrated", "Developing", "Missing"].map((state) => `<span class="state-chip state-${state.toLowerCase()}">${counts[state]} ${state.toLowerCase()}</span>`).join("")}</div>
+      <small>Not yet demonstrated: ${escapeHtml(missing.join("; ") || "none")}</small>
+      <div class="readiness-action"><b>Next ${track === "arch" ? "architect" : "product"} action:</b> ${action ? `${escapeHtml(action.text)} ${gotoTopicButton(action.topicId, `Open ${action.topicId}`)}` : actions.started ? "No open actions on attended topics." : "Mark a Scaler topic Attended to start three-perspective learning."}</div>
+      <small class="market-line market-${marketStatus(track).level}">${escapeHtml(marketStatus(track).text)}</small>
+    </div>`;
+  };
+  box.innerHTML = card("arch") + card("pm") + (actions.nextClass
+    ? `<p class="muted readiness-foot">Next Scaler class not yet attended: ${gotoTopicButton(actions.nextClass.id)}. AI Engineer remains the shared technical foundation for both tracks.</p>`
+    : "");
+}
+
+function createAdr(seed) {
+  const next = appState.adrs.reduce((max, adr) => Math.max(max, Number(String(adr.id).replace(/\D/g, "")) || 0), 0) + 1;
+  const now = new Date().toISOString();
+  const adr = { id: `ADR-${String(next).padStart(3, "0")}`, title: "", status: "Proposed", topics: "", ...Object.fromEntries(ADR_FIELDS.map(([name]) => [name, ""])), ...seed, createdAt: now, updatedAt: now };
+  appState.adrs.push(adr);
+  openDetails.add(`adr-${adr.id}`);
+  writeSavedState();
+  renderCareer();
+  showMessage(`${adr.id} created. Fill in the selected solution and reason to count it as architecture evidence.`);
+  const card = document.querySelector(`[data-keep-open="adr-${adr.id}"]`);
+  if (card) card.scrollIntoView({ block: "start" });
+}
+
+function adrMarkdown(adr) {
+  return [`# ${adr.id}: ${adr.title || "Untitled decision"}`, `Status: ${adr.status || "Proposed"}`, adr.topics ? `Related: ${adr.topics}` : "",
+    ...ADR_FIELDS.map(([name, label]) => `## ${label}\n${String(adr[name] || "").trim() || "_Not recorded_"}`)].filter(Boolean).join("\n\n");
+}
+
+async function copyText(text, success) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showMessage(success);
+  } catch (error) {
+    showMessage(`Copy failed: ${error.message}. Open the ADR and copy the fields manually.`, true);
+  }
+}
+
+function gotoTopic(id) {
+  if (!itemById.has(id)) return;
+  $("#topic-search").value = id;
+  $("#type-filter").value = "all";
+  $("#status-filter").value = "all";
+  topicLimit = topicPageSize;
+  openDetails.add(`persp-${id}`);
+  switchView("topics");
+  openTopicDetail(id);
+}
+
+function bindCareerEvents() {
+  document.addEventListener("toggle", (event) => {
+    const key = event.target && event.target.dataset ? event.target.dataset.keepOpen : "";
+    if (!key) return;
+    if (event.target.open) openDetails.add(key);
+    else openDetails.delete(key);
+  }, true);
+  document.addEventListener("click", (event) => {
+    const goto = event.target.closest("[data-goto-topic]");
+    if (goto) {
+      event.preventDefault();
+      gotoTopic(goto.dataset.gotoTopic);
+      return;
+    }
+    const careerLink = event.target.closest("[data-open-career]");
+    if (careerLink) {
+      event.preventDefault();
+      switchView("career");
+      const target = $(`#career-${careerLink.dataset.openCareer}`);
+      if (target) target.scrollIntoView({ block: "start" });
+    }
+  });
+  const view = $("#career-view");
+  view.addEventListener("click", (event) => {
+    const target = event.target.closest("button");
+    if (!target) return;
+    if (target.id === "adr-new") createAdr({});
+    else if (target.dataset.promptExercise) openPrompt("", "", { exerciseId: target.dataset.promptExercise });
+    else if (target.dataset.promptMarket) openPrompt("", "", { marketTrack: target.dataset.promptMarket });
+    else if (target.dataset.adrFromExercise) {
+      const exercise = perspectives.exercises.find((entry) => entry.id === target.dataset.adrFromExercise);
+      if (!exercise) return;
+      createAdr({ title: exercise.title, topics: `${exercise.unlock_topic}, ${exercise.id}`, problem: exercise.decisions.join(" "), context: exercise.scenario, decision: exerciseState(exercise.id).response });
+    } else if (target.dataset.adrCopy) {
+      const adr = appState.adrs.find((entry) => entry.id === target.dataset.adrCopy);
+      if (adr) copyText(adrMarkdown(adr), `${adr.id} copied as Markdown for your portfolio.`);
+    } else if (target.dataset.adrDelete) {
+      const id = target.dataset.adrDelete;
+      if (!window.confirm(`Delete ${id}? This cannot be undone unless you have a backup.`)) return;
+      appState.adrs = appState.adrs.filter((entry) => entry.id !== id);
+      writeSavedState();
+      renderCareer();
+      updateDashboard();
+    }
+  });
+  const saveCareerField = (target) => {
+    if (target.dataset.exId && target.dataset.exField) {
+      appState.exercises[target.dataset.exId] = { ...exerciseState(target.dataset.exId), [target.dataset.exField]: target.value };
+    } else if (target.dataset.adrId && target.dataset.adrField) {
+      const adr = appState.adrs.find((entry) => entry.id === target.dataset.adrId);
+      if (!adr) return false;
+      adr[target.dataset.adrField] = target.value;
+      adr.updatedAt = new Date().toISOString();
+    } else if (target.dataset.marketTrack && target.dataset.marketField) {
+      appState.market[target.dataset.marketTrack] = { ...marketState(target.dataset.marketTrack), [target.dataset.marketField]: target.value };
+    } else {
+      return false;
+    }
+    writeSavedState();
+    return true;
+  };
+  view.addEventListener("input", (event) => {
+    if (["TEXTAREA", "INPUT"].includes(event.target.tagName) && !["date", "number"].includes(event.target.type)) saveCareerField(event.target);
+  });
+  // Re-render only after discrete choices so typing never loses focus.
+  view.addEventListener("change", (event) => {
+    const target = event.target;
+    if (target.tagName === "SELECT" || ["date", "number"].includes(target.type)) {
+      if (saveCareerField(target)) {
+        renderCareer();
+        updateDashboard();
+      }
+    }
+  });
+}
+
 function bindEvents() {
+  bindCareerEvents();
   $$(".tab").forEach((tab) => tab.addEventListener("click", () => switchView(tab.dataset.view)));
   $$("[data-open-view]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -1327,7 +2235,7 @@ function bindEvents() {
   topicList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-prompt-item-id]");
     if (button) {
-      openPrompt(button.dataset.promptItemId, "");
+      openPrompt(button.dataset.promptItemId, "", { mode: button.dataset.promptMode });
       return;
     }
     const row = event.target.closest("[data-open-topic]");
@@ -1339,6 +2247,13 @@ function bindEvents() {
   });
   topicList.addEventListener("change", (event) => {
     const target = event.target;
+    if (target.dataset.perspId && target.dataset.perspField) {
+      if (target.tagName === "SELECT" && setPerspectiveField(target.dataset.perspId, target.dataset.perspField, target.value)) {
+        updateDashboard();
+        renderTopics();
+      }
+      return;
+    }
     if (target.dataset.itemId && target.dataset.field) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
       renderTopics();
@@ -1346,6 +2261,10 @@ function bindEvents() {
   });
   topicList.addEventListener("input", (event) => {
     const target = event.target;
+    if (target.dataset.perspId && ["evidence", "gaps"].includes(target.dataset.perspField)) {
+      if (setPerspectiveField(target.dataset.perspId, target.dataset.perspField, target.value)) updateDashboard();
+      return;
+    }
     if (target.dataset.itemId && target.dataset.field && ["Remarks", "Implementation evidence"].includes(target.dataset.field)) {
       setItemField(target.dataset.itemId, target.dataset.field, target.value);
     }
@@ -1412,8 +2331,8 @@ function bindEvents() {
     event.target.value = "";
   });
   $("#clear-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear all topic progress, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
-    appState = { items: {}, gates: {}, stages: {}, preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
+    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
+    appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
     writeSavedState();
     renderAll();
     showMessage("Progress cleared from this browser.");
@@ -1439,14 +2358,28 @@ function renderAll() {
   updateDashboard();
   renderTopics();
   renderFreelance();
+  if (currentView === "career") renderCareer();
+}
+
+async function loadPerspectives() {
+  try {
+    const response = await fetch("./perspectives.json");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    initPerspectives(await response.json());
+  } catch (error) {
+    initPerspectives(null);
+    showMessage(`Three-Perspective Learning data could not be loaded (${error.message}). Existing features still work.`, true);
+  }
 }
 
 async function startApp() {
   try {
+    const perspectivesLoaded = loadPerspectives();
     const response = await fetch("./roadmap.json");
     if (!response.ok) throw new Error(`Could not load roadmap data (HTTP ${response.status}).`);
     roadmap = await response.json();
     buildItems();
+    await perspectivesLoaded;
     readSavedState();
     bindEvents();
     renderAll();

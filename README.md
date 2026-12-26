@@ -14,6 +14,33 @@ A mobile-friendly PWA for tracking Scaler learning, AI Solution Architect and AI
 - **Next focus:** the dashboard shows the next topic for AI Architect, AI Product Manager, and Freelancing. Learning depth levels: L1 Awareness, L2 Working (with guidance), L3 Independent (build and troubleshoot), L4 Architect (choose and defend trade-offs).
 - Enterprise-style projects are portfolio simulations, not live production experience. The project briefs explain the supervised internal/client-pilot evidence needed to demonstrate real workplace delivery.
 
+## Three-Perspective Learning
+
+Open any Scaler topic and expand **Three-Perspective Learning (recommended)**. Each topic connects three views, using topic-specific content from [perspectives.json](./perspectives.json):
+
+1. **AI Product Manager - business** (secondary career target)
+2. **AI Engineer - technical** (shared technical foundation)
+3. **AI Solution Architect - architecture** (primary career target, highest weight)
+
+A perspective is deliberately skipped where it adds no value (for example, no product lens for Python syntax or DSA). For each topic you track, separately from the Scaler status: per-perspective status, depth (L0-L4) and interview level (L1-L3 with the assessment basis), concept-level depth with dependencies, concept prerequisites, practical evidence, remaining gaps and the class-attended date. L3 interview levels require a practical exercise, scenario/design review or mock interview; multiple-choice or self-checks are capped at L2. Nothing is marked complete automatically.
+
+The prompt builder defaults to **Three-Perspective Learning** for Scaler topics; the AI Architect, AI Product Manager and Freelancing modes are unchanged (Architect/PM prompts now also include the topic-specific focus).
+
+## Career readiness
+
+The **Career readiness** tab shows two independent tracks (AI Solution Architect and AI Product Manager) with shared, Architect-specific and PM-specific competencies, Scaler coverage, demonstrated depth, practical evidence, interview readiness and outstanding additional learning. There is no combined readiness percentage, and Scaler coverage never counts as readiness. The tab also holds:
+
+- The continuous **Vehicle CO2 Emissions Prediction** project, evolving from EDA to production architecture.
+- **Architecture decision exercises** with tutor-evaluation prompts that assess reasoning and trade-offs.
+- An **Architecture Decision Record** portfolio (copyable as Markdown).
+- **Market relevance validation** per track. The app never fetches job data; it shows "Not validated", "Limited sample" or "Stale" unless you record when and how many job descriptions you checked.
+
+## Data compatibility and rollback
+
+- Existing topic IDs, statuses, evidence, gates, stages and preferences are untouched. New data lives in optional fields (`perspectives`, `exercises`, `adrs`, `market`) in the same local-storage record, JSON backup and Drive file.
+- Backups are now `version: 2`; version 1 backups still restore. Older app versions can read version 2 backups but ignore, and on their next save drop, the new fields.
+- Rollback: download a JSON backup first, then redeploy the previous commit. Restoring that backup in a later version brings the new data back.
+
 ## Privacy and progress
 
 - Progress is saved in this browser's local storage; the app does not upload it to GitHub or a server.

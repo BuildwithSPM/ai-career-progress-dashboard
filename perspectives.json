@@ -1,0 +1,807 @@
+{
+  "version": 1,
+  "note": "Three-Perspective Learning data. Lens text is topic-specific; null means the lens is deliberately skipped for that topic. Competency lists are a roadmap baseline, not a validated market analysis.",
+  "lenses": {
+    "pm": {
+      "label": "AI Product Manager",
+      "short": "Business",
+      "career": "Secondary career target",
+      "order": 1,
+      "weight": 20,
+      "teaches": ["Business problem identification", "Why the ML concept is needed", "User requirements", "Product value", "Business success metrics", "Business feasibility", "Cost and benefit", "Product limitations", "Business trade-offs"]
+    },
+    "eng": {
+      "label": "AI Engineer",
+      "short": "Technical",
+      "career": "Shared technical foundation",
+      "order": 2,
+      "weight": 35,
+      "teaches": ["Mathematical fundamentals", "Algorithm working principles", "Data preparation", "Feature engineering", "Model training", "Model evaluation", "Implementation", "Debugging", "Optimisation", "Model limitations"]
+    },
+    "arch": {
+      "label": "AI Solution Architect",
+      "short": "Architecture",
+      "career": "Primary career target",
+      "order": 3,
+      "weight": 45,
+      "teaches": ["Model selection justification", "End-to-end solution design", "Data architecture", "Model integration", "Application architecture", "APIs and inference workflows", "Infrastructure", "Deployment", "Security", "Scalability", "Reliability", "Monitoring", "Maintenance", "Architectural trade-offs"]
+    }
+  },
+  "groups": [
+    {
+      "range": "S023-S034",
+      "pm": null,
+      "pm_skip": "Python syntax needs no product-management lens; spend the time on engineering fluency.",
+      "arch": null,
+      "arch_skip": "Architecture relevance is indirect here; build engineering fluency first."
+    },
+    {
+      "range": "S081-S095",
+      "pm": null,
+      "pm_skip": "Elective theory depth; no separate product lens needed.",
+      "arch": null,
+      "arch_skip": "Elective theory depth; architecture value comes from the core topic it deepens.",
+      "single_concept": true
+    },
+    {
+      "range": "S096-S115",
+      "pm": null,
+      "pm_skip": "DSA supports coding interviews and engineering fluency; no product lens.",
+      "arch": null,
+      "arch_skip": "Only selected DSA patterns map to architecture reasoning.",
+      "single_concept": true
+    },
+    {
+      "range": "S121-S126",
+      "pm": null,
+      "pm_skip": "Reinforcement learning is awareness-level for your target roles.",
+      "arch": null,
+      "arch_skip": "Architects rarely implement RL; awareness only.",
+      "single_concept": true
+    }
+  ],
+  "topics": {
+    "S001": {
+      "pm": "Which business problems an LLM can and cannot solve; value per task versus cost per call; hallucination as a product limitation users must be protected from.",
+      "eng": "Next-token prediction, pre-training versus instruction tuning, context windows; reproduce why outputs vary and where they hallucinate on engineering prompts.",
+      "arch": "Model-family selection (frontier API versus open-weight): data residency, latency, cost, lock-in, and where an LLM sits inside a larger system."
+    },
+    "S002": {
+      "pm": "Prompt quality as product behaviour: consistency, tone and testable acceptance criteria for a prompt-driven feature.",
+      "eng": "Prompt anatomy, zero/few-shot, decomposition and self-critique; measure prompt changes on a small test set.",
+      "arch": "Prompts as versioned configuration: structured outputs, schema validation and a safe change path.",
+      "concept_prereqs": ["S001"]
+    },
+    "S003": {
+      "pm": "Define 'good enough' quality and safety for users; decide which errors are unacceptable and who reviews them.",
+      "eng": "Hallucination types, bias, safety filters and basic evaluation with a golden dataset.",
+      "arch": "Evaluation and safety as system components: guardrail placement, human-review path and evidence logging.",
+      "concept_prereqs": ["S002"]
+    },
+    "S004": {
+      "pm": "Adoption of assistant ecosystems in teams; data-handling policy as a buying criterion.",
+      "eng": "Integration points and data flows of enterprise assistant features (meeting summaries, document access).",
+      "arch": "Enterprise integration boundaries: identity, tenant data, retention, and which ecosystem fits the existing stack."
+    },
+    "S005": {
+      "pm": "Which knowledge problems justify RAG (search time, wrong answers) and how answer usefulness is measured.",
+      "eng": "RAG flow in practice: upload, chunk, retrieve, cite; observe document limits and citation behaviour.",
+      "arch": "When RAG beats search or fine-tuning; document freshness, access control and citation traceability.",
+      "concept_prereqs": ["S002"]
+    },
+    "S006": {
+      "pm": "When users need sources to trust an answer; product rules for unverifiable answers.",
+      "eng": "Search-augmented generation, citation verification and source-quality assessment.",
+      "arch": "Grounding pipeline design: allowed sources, citation traceability and audit logging.",
+      "concept_prereqs": ["S005"]
+    },
+    "S007": {
+      "pm": "Chatbot user journeys, hand-off to humans and success metrics (resolution rate, deflection, satisfaction).",
+      "eng": "System prompts, attached knowledge and channel deployment; test against scripted conversations.",
+      "arch": "Channel integration, knowledge-update process, escalation path and conversation-data retention.",
+      "concept_prereqs": ["S002"]
+    },
+    "S008": {
+      "pm": "Content-generation value versus brand, IP and accuracy risk; who owns the review workflow.",
+      "eng": "Text, image and slide generation with explicit accuracy checks.",
+      "arch": "Only relevant if generation becomes a product feature: approval workflow and provenance/IP logging."
+    },
+    "S009": {
+      "pm": "Separate valuable multimodal use cases (inspection, voice interfaces) from demos.",
+      "eng": "Image, video and voice generation and understanding; typical failure modes.",
+      "arch": "Modality-specific cost, latency and payload size; defer deep design to S077."
+    },
+    "S010": {
+      "pm": "Find repetitive workflows worth automating; estimate time saved and the impact of a failed run.",
+      "eng": "Triggers, actions, conditions, data mapping and error handling in a working flow.",
+      "arch": "Workflow-versus-agent decision; retries and idempotency at integration boundaries."
+    },
+    "S011": {
+      "pm": "Self-hosted versus SaaS automation as a product and operations decision.",
+      "eng": "Build an n8n flow with a webhook, credentials and an LLM node; handle failures.",
+      "arch": "Self-hosting n8n: secrets, webhook security, idempotency, upgrades and operational ownership.",
+      "concept_prereqs": ["S010"]
+    },
+    "S012": {
+      "pm": "Speed-to-value with SaaS automation versus control and cost at volume.",
+      "eng": "Multi-step Zaps with AI actions.",
+      "arch": "SaaS versus self-hosted: data residency, vendor lock-in and cost at volume.",
+      "concept_prereqs": ["S010"]
+    },
+    "S013": {
+      "pm": "Is an agent justified? Autonomy users will accept and measurable task success.",
+      "eng": "Agent = model + tools + loop + goal; ReAct; trace one agent run end to end.",
+      "arch": "Agents versus deterministic workflows; autonomy boundaries and human approval points.",
+      "concept_prereqs": ["S010", "S002"]
+    },
+    "S014": {
+      "pm": "Which tools an agent may use is a product-scope decision.",
+      "eng": "Function calling, memory types, MCP clients and servers; build one tool.",
+      "arch": "Tool contracts, MCP as an integration standard and least-privilege tool permissions.",
+      "concept_prereqs": ["S013"]
+    },
+    "S015": {
+      "pm": "Prototype agent ideas quickly to validate demand before engineering investment.",
+      "eng": "No-code agent configuration and its limits.",
+      "arch": "When a no-code agent must be replaced by an engineered service (limits, governance, testing).",
+      "concept_prereqs": ["S013"]
+    },
+    "S016": {
+      "pm": "Personal-assistant value versus the complexity users actually experience from multi-agent systems.",
+      "eng": "Role decomposition and coordination between agents.",
+      "arch": "Multi-agent orchestration patterns, failure isolation and cost multiplication.",
+      "concept_prereqs": ["S014"]
+    },
+    "S017": {
+      "pm": "Prototype-to-validate: AI builders for fast user tests, not production.",
+      "eng": "Generate an app with an AI IDE and review its code quality and security.",
+      "arch": "Governance of AI-generated code: review, security scanning and ownership.",
+      "concept_prereqs": ["S002"]
+    },
+    "S018": {
+      "pm": "Vendor ecosystem bet and switching cost.",
+      "eng": "Project instructions, skills and artifacts as context engineering.",
+      "arch": "Platform bet and lock-in assessment; portable instruction and context design."
+    },
+    "S019": {
+      "pm": "Prompt changes are product changes: release notes and acceptance before rollout.",
+      "eng": "Prompt libraries, versioning and regression tests.",
+      "arch": "Prompt registry and change control across environments.",
+      "concept_prereqs": ["S002", "S003"]
+    },
+    "S020": {
+      "pm": "AI PRD: requirements, acceptance evaluations and success metrics for an AI feature.",
+      "eng": "Components of an AI application, evaluation loops, logging and tracing of LLM calls.",
+      "arch": "End-to-end AI system design: components, non-functional requirements, evaluation and observability architecture.",
+      "concept_prereqs": ["S003", "S019"]
+    },
+    "S021": {
+      "pm": "Go-live readiness: who supports it and what happens when it fails.",
+      "eng": "Hosting, environment variables, domains and basic security; deploy a small app.",
+      "arch": "Environment separation, secrets management and hosting-option trade-offs.",
+      "concept_prereqs": ["S020"]
+    },
+    "S022": {
+      "pm": "Cloud cost exposure and procurement implications of AWS and Bedrock.",
+      "eng": "IAM basics and deployment on Lambda, App Runner or EC2.",
+      "arch": "AWS compute choice for AI workloads, least-privilege IAM, Bedrock versus self-hosting.",
+      "concept_prereqs": ["S021"]
+    },
+    "S027": { "arch": "Function design for testability; prepares pytest work in A022." },
+    "S032": { "arch": "Class and module structure that keeps services maintainable (composition, dataclasses; Pydantic models in A023)." },
+    "S034": { "arch": "File formats and configuration handling as data-contract and ingestion concerns." },
+    "S035": {
+      "pm": null,
+      "pm_skip": "Tooling topic; no product lens needed.",
+      "eng": "Vectorised NumPy/Pandas operations and broadcasting; avoid Python loops over data.",
+      "arch": "Memory and performance limits of in-memory processing; when to move to Spark (S117) or a database."
+    },
+    "S036": {
+      "pm": null,
+      "pm_skip": "Tooling topic; no product lens needed.",
+      "eng": "Indexing, groupby, merge/join, pivot and missing-value handling on real tables.",
+      "arch": "Join keys and table shapes as data-contract design; prepares SQL data modelling (A026).",
+      "concept_prereqs": ["S035"]
+    },
+    "S037": {
+      "pm": "What data exists to answer the product question, and which data gaps limit product value.",
+      "eng": "Distributions, outliers, correlations and data-quality issues; document findings that change modelling choices.",
+      "arch": "Data sources, ownership and refresh cadence; which EDA checks must become automated data-quality validation (A027).",
+      "concepts": [
+        { "key": "data-understanding", "name": "Problem and dataset understanding (rows, columns, units, target)" },
+        { "key": "distributions", "name": "Distributions and summary statistics", "requires": ["data-understanding"] },
+        { "key": "outliers", "name": "Outliers and their business meaning", "requires": ["distributions"] },
+        { "key": "correlations", "name": "Correlations and collinearity", "requires": ["distributions"] },
+        { "key": "data-quality", "name": "Data-quality issues and validation rules", "requires": ["outliers"] }
+      ],
+      "concept_prereqs": ["S036"],
+      "project_stage": "co2-1"
+    },
+    "S038": {
+      "pm": "Charts that support a stakeholder decision; choose the chart for the decision, not the data.",
+      "eng": "Matplotlib/Seaborn; the right chart for distributions, relationships and comparisons.",
+      "arch": "Only where visual reporting feeds a monitoring or value dashboard (see S120).",
+      "concept_prereqs": ["S037"]
+    },
+    "S039": {
+      "pm": "Uncertainty in product decisions; reading probabilities and experiment results.",
+      "eng": "Random variables, distributions, conditional probability, Bayes' theorem and expectation.",
+      "arch": "Probabilistic outputs and confidence thresholds as system behaviour."
+    },
+    "S040": {
+      "pm": "Business value of predicting vehicle CO2 emissions (early design estimates, compliance planning); who acts on a prediction; business success criteria and the acceptable prediction error (for example RMSE in g/km) agreed with stakeholders.",
+      "eng": "Regression mathematics and assumptions, coefficients, cost function, OLS versus gradient descent, training, MAE/RMSE/R2, residual analysis, sklearn Pipeline and ColumnTransformer.",
+      "arch": "Model suitability (interpretable baseline versus complex model), training/inference separation (A029), data integration for input features, how the model is packaged, served and deployed.",
+      "concepts": [
+        { "key": "project-understanding", "name": "Project understanding: what is predicted, for whom, acceptable error" },
+        { "key": "eda", "name": "EDA for regression (target distribution, outliers, collinearity)", "requires": ["project-understanding"], "topics": ["S037"] },
+        { "key": "regression-fundamentals", "name": "Regression fundamentals: line fit, coefficients, assumptions", "requires": ["eda"], "topics": ["S039"] },
+        { "key": "cost-function", "name": "Cost function (MSE) and what minimising it means", "requires": ["regression-fundamentals"] },
+        { "key": "gradient-descent", "name": "Gradient descent versus closed-form OLS", "requires": ["cost-function"] },
+        { "key": "model-evaluation", "name": "Model evaluation: MAE, RMSE, R2, train/test split", "requires": ["regression-fundamentals"] },
+        { "key": "residual-analysis", "name": "Residual analysis and assumption checks", "requires": ["model-evaluation"] },
+        { "key": "pipelines", "name": "sklearn Pipeline and ColumnTransformer (reproducible preprocessing)", "requires": ["model-evaluation"] },
+        { "key": "regularisation", "name": "Regularisation (Ridge/Lasso) and overfitting", "requires": ["gradient-descent", "model-evaluation"] }
+      ],
+      "concept_prereqs": ["S037", "S039"],
+      "project_stage": "co2-2"
+    },
+    "S041": {
+      "pm": "Turn a CO2 estimate into a decision: will this configuration exceed the emission limit? Cost of wrong decisions in each direction.",
+      "eng": "Sigmoid and log-odds, log-loss, L1/L2 regularisation, multi-class strategies and probability outputs.",
+      "arch": "Classifier versus regressor for a compliance decision; the probability threshold as configurable policy rather than hard-coded logic.",
+      "concepts": [
+        { "key": "sigmoid", "name": "Sigmoid, odds and log-odds" },
+        { "key": "log-loss", "name": "Log-loss and how the model is trained", "requires": ["sigmoid"] },
+        { "key": "regularisation", "name": "L1/L2 regularisation and generalisation", "requires": ["log-loss"] },
+        { "key": "multiclass", "name": "Multi-class strategies (one-vs-rest, softmax)", "requires": ["log-loss"] },
+        { "key": "probability-outputs", "name": "Using predicted probabilities for decisions", "requires": ["sigmoid"] }
+      ],
+      "concept_prereqs": ["S040"],
+      "project_stage": "co2-3"
+    },
+    "S042": {
+      "pm": "Map precision and recall to business cost: a missed non-compliant vehicle versus a false alarm; choose metrics stakeholders understand.",
+      "eng": "Confusion matrix, precision, recall, F1, ROC-AUC, PR-AUC, calibration and threshold tuning.",
+      "arch": "Threshold selection as a policy with an owner and monitoring; calibration when probabilities drive downstream automation.",
+      "concepts": [
+        { "key": "confusion-matrix", "name": "Confusion matrix" },
+        { "key": "precision-recall", "name": "Precision and recall", "requires": ["confusion-matrix"] },
+        { "key": "f1", "name": "F1 and when it misleads", "requires": ["precision-recall"] },
+        { "key": "auc", "name": "ROC-AUC versus PR-AUC on imbalanced data", "requires": ["precision-recall"] },
+        { "key": "threshold-selection", "name": "Threshold selection from business cost", "requires": ["precision-recall"] },
+        { "key": "calibration", "name": "Probability calibration", "requires": ["auc"] }
+      ],
+      "concept_prereqs": ["S041"],
+      "project_stage": "co2-4"
+    },
+    "S043": {
+      "pm": "Limited product relevance beyond explainable 'similar cases' features (for example similar vehicles).",
+      "eng": "Distance metrics, feature scaling and the curse of dimensionality.",
+      "arch": "Inference cost of instance-based models (latency grows with stored data); a precursor to vector search in S073.",
+      "concept_prereqs": ["S040"]
+    },
+    "S044": {
+      "pm": "Explainability as a product feature: users and auditors can follow the decision path; what users expect when they ask 'why'.",
+      "eng": "Tree construction, splitting criteria (Gini, entropy, variance reduction), depth, pruning, overfitting and evaluation.",
+      "arch": "Model-selection trade-off between interpretability and accuracy; explainability requirements (A032) and how explanations travel through the integration.",
+      "concepts": [
+        { "key": "splitting-criteria", "name": "Splitting criteria (Gini, entropy, variance reduction)" },
+        { "key": "tree-growth", "name": "How a tree is grown and how it predicts", "requires": ["splitting-criteria"] },
+        { "key": "overfitting-pruning", "name": "Depth, overfitting and pruning", "requires": ["tree-growth"] },
+        { "key": "regression-trees", "name": "Regression trees for non-linear relationships", "requires": ["tree-growth"] },
+        { "key": "feature-importance", "name": "Feature importance and explanation limits", "requires": ["tree-growth"] },
+        { "key": "evaluation", "name": "Evaluating trees against the linear baseline", "requires": ["overfitting-pruning"], "topics": ["S040"] }
+      ],
+      "concept_prereqs": ["S040", "S042"],
+      "project_stage": "co2-5"
+    },
+    "S045": {
+      "pm": "Is the accuracy gain worth lower explainability and higher running cost? Make the decision with stakeholders.",
+      "eng": "Bagging and random forests, boosting (GBM, XGBoost/LightGBM), key hyper-parameters, tuning and validation.",
+      "arch": "Model-selection decision record: accuracy versus latency versus explainability versus operating cost; model size and inference latency when served.",
+      "concepts": [
+        { "key": "bagging", "name": "Bagging and variance reduction" },
+        { "key": "random-forest", "name": "Random forests", "requires": ["bagging"] },
+        { "key": "boosting", "name": "Boosting and bias reduction" },
+        { "key": "gbm-libraries", "name": "XGBoost / LightGBM in practice", "requires": ["boosting"] },
+        { "key": "hyperparameters", "name": "Hyper-parameters and tuning with cross-validation", "requires": ["random-forest", "gbm-libraries"] },
+        { "key": "model-comparison", "name": "Comparing models on accuracy, latency and explainability", "requires": ["hyperparameters"] }
+      ],
+      "concept_prereqs": ["S044"],
+      "project_stage": "co2-6"
+    },
+    "S046": {
+      "pm": "A fast, cheap baseline for text-classification features (for example ticket routing).",
+      "eng": "Conditional independence, text classification and smoothing.",
+      "arch": "Cheap baselines as a design option before committing to larger models.",
+      "concept_prereqs": ["S039"]
+    },
+    "S047": {
+      "pm": "Segmentation for product decisions; check that segments are actionable, not just separable.",
+      "eng": "k-means, hierarchical clustering, DBSCAN and cluster validation.",
+      "arch": "Batch segmentation pipelines and how segment labels are consumed downstream.",
+      "concept_prereqs": ["S037"]
+    },
+    "S048": {
+      "pm": "Cost of missed anomalies versus alert fatigue; who handles each alert.",
+      "eng": "Statistical, density and isolation-based anomaly detection; Gaussian mixture models.",
+      "arch": "Anomaly detection on engineering signals (A034); streaming versus batch detection and alert routing.",
+      "concept_prereqs": ["S039", "S047"]
+    },
+    "S049": {
+      "pm": null,
+      "pm_skip": "Technique-level topic; no separate product decision.",
+      "eng": "PCA, t-SNE/UMAP and explained variance.",
+      "arch": "Feature compression for storage and latency; intuition for embeddings in S073.",
+      "concept_prereqs": ["S037"]
+    },
+    "S050": {
+      "pm": "Which forecasts matter to the business, at which horizon and granularity.",
+      "eng": "Resampling, interpolation and trend/seasonality decomposition.",
+      "arch": "Time-indexed storage and handling of late-arriving data.",
+      "concept_prereqs": ["S037"]
+    },
+    "S051": {
+      "pm": "Forecast accuracy users need; cost of over- versus under-forecasting.",
+      "eng": "Stationarity, autocorrelation, ARIMA-family models, forecasting and backtesting (A035).",
+      "arch": "Scheduled re-forecasting pipelines, forecast serving and refresh cadence.",
+      "concept_prereqs": ["S050"]
+    },
+    "S052": {
+      "pm": "Recommendation value (engagement, basket size) and the product impact of cold start.",
+      "eng": "User-item matrices, matrix factorisation and association-rule mining.",
+      "arch": "Offline training versus online serving of recommendations; candidate generation.",
+      "concept_prereqs": ["S036"]
+    },
+    "S053": {
+      "pm": "Cold-start handling and explainable recommendations ('because you viewed...').",
+      "eng": "Item features, similarity measures and cold start.",
+      "arch": "Similarity search as the retrieval foundation (A036) for vector search.",
+      "concept_prereqs": ["S052"]
+    },
+    "S054": {
+      "pm": "Business suitability of neural networks: when data volume and expected value justify higher cost and lower explainability.",
+      "eng": "Network architecture, forward pass, backpropagation, SGD/Adam, loss functions, activations, initialisation, dropout and weight decay.",
+      "arch": "Compute requirements (CPU/GPU/memory, A037), training versus inference infrastructure, deployment and scaling implications.",
+      "concepts": [
+        { "key": "layers", "name": "Neurons, layers and the forward pass" },
+        { "key": "activations", "name": "Activation functions", "requires": ["layers"] },
+        { "key": "loss-functions", "name": "Loss functions for regression and classification", "requires": ["layers"] },
+        { "key": "backpropagation", "name": "Backpropagation", "requires": ["activations", "loss-functions"] },
+        { "key": "optimisers", "name": "Optimisers (SGD, momentum, Adam)", "requires": ["backpropagation"] },
+        { "key": "initialisation", "name": "Weight initialisation", "requires": ["backpropagation"] },
+        { "key": "regularisation", "name": "Dropout and weight decay", "requires": ["optimisers"] },
+        { "key": "training-diagnostics", "name": "Diagnosing training (loss curves, over/underfitting)", "requires": ["optimisers"] }
+      ],
+      "concept_prereqs": ["S040", "S041"],
+      "project_note": "Optional: train a small MLP on the CO2 data only to learn why tree ensembles usually win on small tabular datasets. Do not force a neural network into the CO2 solution."
+    },
+    "S055": {
+      "pm": "Vision use cases with real value (visual inspection) versus demos.",
+      "eng": "Image I/O, filtering, edges, contours and transforms.",
+      "arch": "Image data volume and where preprocessing runs (edge versus cloud)."
+    },
+    "S056": {
+      "pm": "Problem types (images, sequences) that justify deep learning.",
+      "eng": "Convolutions, pooling, LSTM/GRU units and autoencoders.",
+      "arch": "GPU sizing for training and inference; model size versus latency.",
+      "concept_prereqs": ["S054"]
+    },
+    "S057": {
+      "pm": "Build/buy/adapt: reuse pre-trained models to shorten time-to-value.",
+      "eng": "Pre-trained backbones, freezing layers and fine-tuning heads.",
+      "arch": "Build/buy/adapt decision (A038), licensing of pre-trained models and model registry.",
+      "concept_prereqs": ["S056"]
+    },
+    "S058": {
+      "pm": "Face recognition and surveillance risk: responsible-AI and legal limits on product scope.",
+      "eng": "Detection, segmentation and generative image models.",
+      "arch": "Edge versus cloud inference (A039) and privacy-by-design for biometric data.",
+      "concept_prereqs": ["S057"]
+    },
+    "S059": {
+      "pm": "Value and limits of text analytics (feedback mining, sentiment).",
+      "eng": "Tokenisation, lemmatisation, NER, LDA topic modelling and sentiment.",
+      "arch": "Classic NLP pipeline versus LLM: cost, latency and accuracy trade-off.",
+      "concept_prereqs": ["S046"]
+    },
+    "S060": {
+      "pm": null,
+      "pm_skip": "Model-internals topic; product implications are covered in S061.",
+      "eng": "Sequence models, vanishing gradients and attention intuition.",
+      "arch": "Why attention enabled parallel training and changed scalability, the basis of transformer cost.",
+      "concept_prereqs": ["S054"]
+    },
+    "S061": {
+      "pm": "What transformer-based products can realistically do; context limits as product constraints.",
+      "eng": "Self-attention, encoder/decoder, tokenisation and pre-training objectives.",
+      "arch": "Tokens, context windows and embeddings (A040) as cost and design drivers.",
+      "concept_prereqs": ["S060"]
+    },
+    "S062": {
+      "pm": "Lifecycle of an ML feature from problem framing to retirement; roadmap and prioritisation (A042).",
+      "eng": "Problem framing, data, training, validation, deployment, monitoring and retirement as repeatable steps.",
+      "arch": "Lifecycle traceability (A041; map it to the V-model you know from MBD), retraining policy, model versioning and ownership.",
+      "concepts": [
+        { "key": "problem-framing", "name": "Problem framing and success criteria" },
+        { "key": "data-versioning", "name": "Data collection and versioning", "requires": ["problem-framing"] },
+        { "key": "training-validation", "name": "Training and validation strategy", "requires": ["data-versioning"] },
+        { "key": "deployment-handover", "name": "Deployment hand-over and versioning", "requires": ["training-validation"] },
+        { "key": "monitoring-feedback", "name": "Monitoring and feedback loops", "requires": ["deployment-handover"] },
+        { "key": "retirement", "name": "Retraining and retirement decisions", "requires": ["monitoring-feedback"] }
+      ],
+      "concept_prereqs": ["S040"],
+      "project_stage": "co2-7"
+    },
+    "S063": {
+      "pm": "Release cadence and quality gates that protect users.",
+      "eng": "Build, test, package and deploy; pipelines for ML code and models; Docker in CI (A043).",
+      "arch": "CI/CD for code versus data versus models; infrastructure as code (A044); promotion gates between environments.",
+      "concept_prereqs": ["S062"]
+    },
+    "S064": {
+      "pm": "Only when feature reuse across products justifies the platform cost.",
+      "eng": "Online/offline features, point-in-time correctness and reuse.",
+      "arch": "When a feature store is worth it versus plain tables; data-architecture selection (A045).",
+      "concept_prereqs": ["S063", "S036"]
+    },
+    "S065": {
+      "pm": "Latency and freshness users need: real-time versus batch is a product requirement before it is a technical choice.",
+      "eng": "Model packaging, REST serving (for example FastAPI), batch scoring; test the endpoint.",
+      "arch": "Serving patterns (A046), deployment strategies (A047), API contract, failure handling and fallbacks.",
+      "concepts": [
+        { "key": "model-packaging", "name": "Model packaging and versioned artefacts" },
+        { "key": "rest-serving", "name": "Real-time REST serving", "requires": ["model-packaging"] },
+        { "key": "batch-scoring", "name": "Batch scoring", "requires": ["model-packaging"] },
+        { "key": "api-contract", "name": "API contract: schema, validation, versioning", "requires": ["rest-serving"] },
+        { "key": "deployment-strategies", "name": "Shadow, canary and rollback", "requires": ["rest-serving"] },
+        { "key": "failure-fallback", "name": "Failure handling and fallbacks", "requires": ["api-contract"] }
+      ],
+      "concept_prereqs": ["S062", "S040"],
+      "project_stage": "co2-8"
+    },
+    "S066": {
+      "pm": "KPIs that show the model still delivers value; who is alerted and what they do.",
+      "eng": "Experiment tracking, MLflow registry, Docker, Optuna tuning, monitoring basics and drift.",
+      "arch": "Observability (A049), drift detection (A048), registry-driven promotion and rollback.",
+      "concepts": [
+        { "key": "experiment-tracking", "name": "Experiment tracking" },
+        { "key": "model-registry", "name": "Model registry and promotion", "requires": ["experiment-tracking"] },
+        { "key": "hyperparameter-search", "name": "Hyper-parameter search (Optuna)", "requires": ["experiment-tracking"] },
+        { "key": "containerisation", "name": "Containerising the model service" },
+        { "key": "drift-monitoring", "name": "Data and prediction drift monitoring", "requires": ["model-registry"] },
+        { "key": "alerting", "name": "Alerting and ownership", "requires": ["drift-monitoring"] }
+      ],
+      "concept_prereqs": ["S065"],
+      "project_stage": "co2-9"
+    },
+    "S067": {
+      "pm": "Managed-platform cost versus team capability and time-to-market.",
+      "eng": "SageMaker training jobs, endpoints, pipelines and model registry.",
+      "arch": "Managed versus self-managed ML platform; multi-cloud service mapping (A051); Kubernetes alternative (A050).",
+      "concept_prereqs": ["S066"]
+    },
+    "S068": {
+      "pm": "Business case and ROI (A053): requirements and success metrics drive the design, not the reverse.",
+      "eng": "Engineering feasibility of the design: data flow, training/serving split and feedback loops.",
+      "arch": "ML system design method and design documents (A052): requirements, NFRs, data flow, training/serving split, scaling, feedback loops and trade-offs.",
+      "concepts": [
+        { "key": "requirements-nfr", "name": "Functional and non-functional requirements" },
+        { "key": "data-flow", "name": "End-to-end data flow", "requires": ["requirements-nfr"] },
+        { "key": "training-serving-split", "name": "Training/serving split", "requires": ["data-flow"] },
+        { "key": "scaling", "name": "Scaling and capacity assumptions", "requires": ["training-serving-split"] },
+        { "key": "feedback-loops", "name": "Feedback loops and retraining", "requires": ["training-serving-split"] },
+        { "key": "design-document", "name": "Design document with trade-offs", "requires": ["scaling", "feedback-loops"] }
+      ],
+      "concept_prereqs": ["S062", "S065"],
+      "project_stage": "co2-10"
+    },
+    "S069": {
+      "pm": "Team ownership and delivery-speed implications of service boundaries.",
+      "eng": "Service boundaries, APIs and inter-service communication; build a small service.",
+      "arch": "Service boundaries, data ownership, API design (A054) and event-driven messaging (A055).",
+      "concept_prereqs": ["S065"]
+    },
+    "S070": {
+      "pm": null,
+      "pm_skip": "Implementation patterns; no product decision.",
+      "eng": "GoF and enterprise patterns applied to services and AI applications.",
+      "arch": "Resilience patterns for LLM and tool calls (A056): retry, circuit breaker, bulkhead, fallback.",
+      "concept_prereqs": ["S069"]
+    },
+    "S071": {
+      "pm": "Unit economics: cost per prediction or request, and pricing implications (A057).",
+      "eng": "Caching, queues and basic load testing.",
+      "arch": "Horizontal/vertical scaling, caching, queues, cost drivers, high availability and disaster recovery (A058).",
+      "concept_prereqs": ["S068", "S069"],
+      "project_stage": "co2-11"
+    },
+    "S072": {
+      "pm": "Abuse and jailbreak risk as product risk; trust and safety requirements.",
+      "eng": "Production prompt design, jailbreak techniques and guardrail tooling; test attacks.",
+      "arch": "LLM threat modelling (OWASP LLM Top 10, A059) and guardrail architecture (A060).",
+      "concept_prereqs": ["S061"]
+    },
+    "S073": {
+      "pm": "Knowledge-problem framing (A006), answer-quality metrics, and when RAG is the right product approach (A066).",
+      "eng": "Embeddings, chunking, vector indexes, retrieval, prompt augmentation and RAG evaluation.",
+      "arch": "Ingestion pipeline, hybrid retrieval and reranking, vector-store selection, permission-aware retrieval and evaluation architecture.",
+      "concepts": [
+        { "key": "embeddings", "name": "Embeddings and similarity" },
+        { "key": "chunking", "name": "Document ingestion and chunking" },
+        { "key": "vector-index", "name": "Vector indexes and vector databases", "requires": ["embeddings"] },
+        { "key": "retrieval", "name": "Retrieval, hybrid search and reranking", "requires": ["vector-index", "chunking"] },
+        { "key": "augmentation", "name": "Prompt augmentation and citations", "requires": ["retrieval"] },
+        { "key": "rag-evaluation", "name": "RAG evaluation", "requires": ["augmentation"] },
+        { "key": "permission-aware", "name": "Permission-aware retrieval", "requires": ["retrieval"] }
+      ],
+      "concept_prereqs": ["S061", "S072"]
+    },
+    "S074": {
+      "pm": "Human-in-the-loop approval design (A068): which actions an agent may take on a user's behalf.",
+      "eng": "Chains, tools, graphs, state, conditional edges and persistence.",
+      "arch": "Agent state and durable execution, retries and idempotency, agent identity and least privilege, framework selection.",
+      "concept_prereqs": ["S073"]
+    },
+    "S075": {
+      "pm": "Memory as user value versus privacy expectations; user control over what is remembered.",
+      "eng": "Conversation buffers, summarisation, long-term stores and episodic memory.",
+      "arch": "Memory architecture, retention and privacy (A075).",
+      "concept_prereqs": ["S074"]
+    },
+    "S076": {
+      "pm": "When higher answer quality justifies higher latency and cost.",
+      "eng": "Query planning, iterative retrieval and knowledge graphs for retrieval.",
+      "arch": "Knowledge graphs as a context layer (A076); cost and latency of iterative retrieval.",
+      "concept_prereqs": ["S073", "S074"]
+    },
+    "S077": {
+      "pm": "Document-AI and sensor/vision use cases with measurable value (A078).",
+      "eng": "Vision-language models, speech-to-text and multimodal pipelines.",
+      "arch": "Document-AI pipelines for engineering artefacts (A077); payload size and cost.",
+      "concept_prereqs": ["S061"]
+    },
+    "S078": {
+      "pm": "Prompting versus RAG versus fine-tuning as a business decision: cost, time and data rights.",
+      "eng": "LoRA/QLoRA, adapters, training-data format and evaluation.",
+      "arch": "Fine-tune versus RAG decision, data curation (A079) and hosting the adapted model.",
+      "concept_prereqs": ["S061", "S054"]
+    },
+    "S079": {
+      "pm": "AI unit economics and pricing (A082): cost per conversation and margin.",
+      "eng": "Inference servers (vLLM, TGI), batching, KV cache, quantisation and token-cost modelling.",
+      "arch": "LLM serving architecture and GPU sizing (A080); routing, caching and small models (A081); managed API versus self-hosted.",
+      "concept_prereqs": ["S078", "S071"]
+    },
+    "S080": {
+      "pm": "Governance (EU AI Act, ISO/IEC 42001, NIST AI RMF; A084) and release decisions backed by evaluation evidence.",
+      "eng": "Prompt/model versioning, evaluation pipelines, monitoring and LLM security tests.",
+      "arch": "LLMOps release pipeline with evaluation gates (A083), incident management and SLOs (A086), security, automotive AI safety (A085).",
+      "concept_prereqs": ["S073", "S066"]
+    },
+    "S081": { "eng": "Statistics refresher: estimation, hypothesis tests and confidence intervals. Take only if S039 felt weak.", "concept_prereqs": ["S039"] },
+    "S082": { "eng": "Linear algebra and calculus needed to read embedding and fine-tuning papers.", "concept_prereqs": ["S040"] },
+    "S083": { "eng": "Optimisation theory and loss landscapes; explain training instability seen in S054/S078.", "concept_prereqs": ["S054"] },
+    "S084": { "eng": "Linear-model theory beyond S040: OLS derivation, bias-variance and regularisation geometry.", "arch": "Only to justify interpretable linear baselines in design reviews.", "concept_prereqs": ["S040"] },
+    "S085": { "eng": "Logistic-regression theory beyond S041.", "concept_prereqs": ["S041"] },
+    "S086": { "eng": "Tree and forest theory beyond S044/S045.", "arch": "Strengthens the explainability-versus-accuracy argument in model-selection reviews.", "concept_prereqs": ["S045"] },
+    "S087": { "eng": "Margins and kernels; awareness only.", "concept_prereqs": ["S041"] },
+    "S088": { "eng": "Clustering theory beyond S047.", "concept_prereqs": ["S047"] },
+    "S089": { "eng": "Dimensionality-reduction theory beyond S049.", "concept_prereqs": ["S049"] },
+    "S090": { "eng": "Bias-variance and generalisation.", "arch": "Use generalisation arguments to justify a validation strategy.", "concept_prereqs": ["S040"] },
+    "S091": { "eng": "Neural-network theory beyond S054.", "concept_prereqs": ["S054"] },
+    "S092": {
+      "pm": "Explainability users and regulators require; how explanations are shown to users.",
+      "eng": "SHAP, LIME and partial dependence; limits of each method.",
+      "arch": "Explainability services for regulated and automotive contexts (A032, A088).",
+      "concept_prereqs": ["S044"]
+    },
+    "S093": { "eng": "Derivation-level backpropagation.", "concept_prereqs": ["S054"] },
+    "S094": { "eng": "Transformer internals in more depth if S061 was rushed.", "arch": "Supports serving and fine-tuning decisions in S078/S079.", "concept_prereqs": ["S061"] },
+    "S095": { "eng": "Attention mechanisms in depth.", "arch": "Explains context-length cost and KV-cache behaviour used in S079 sizing.", "concept_prereqs": ["S061"] },
+    "S096": { "arch": "Reason about retrieval, caching and batching cost with complexity analysis." },
+    "S105": { "arch": "Hashing underpins caching, deduplication and idempotency keys." },
+    "S109": { "arch": "Queues map to job queues, back-pressure and rate limiting." },
+    "S112": { "arch": "Heaps support top-k retrieval and scheduling." },
+    "S115": { "arch": "Graphs model dependency graphs, agent workflows and GraphRAG." },
+    "S116": {
+      "pm": null,
+      "pm_skip": "Legacy platform awareness; no product lens.",
+      "eng": "HDFS concepts; recognise Hadoop in client landscapes.",
+      "arch": "Legacy data platforms: integration and migration considerations."
+    },
+    "S117": {
+      "pm": null,
+      "pm_skip": "Platform technology; no product lens.",
+      "eng": "Spark RDDs, DataFrames and Spark SQL for large-scale data preparation.",
+      "arch": "Batch versus streaming data-platform choice (A089); when in-memory Pandas stops scaling.",
+      "concept_prereqs": ["S036"]
+    },
+    "S118": {
+      "pm": null,
+      "pm_skip": "Platform technology; no product lens.",
+      "eng": "Streaming concepts and distributed ML with MLlib.",
+      "arch": "Streaming feature and inference pipelines; delivery guarantees.",
+      "concept_prereqs": ["S117"]
+    },
+    "S119": {
+      "pm": null,
+      "pm_skip": "Platform technology; no product lens.",
+      "eng": "Hive tables and Kafka producers/consumers.",
+      "arch": "Kafka as the event backbone of AI systems; event-driven integration.",
+      "concept_prereqs": ["S117"]
+    },
+    "S120": {
+      "pm": "AI value dashboards and KPI reporting (A090) for stakeholders.",
+      "eng": "Tableau / QuickSight basics.",
+      "arch": "Reporting data model and refresh pipelines."
+    },
+    "S124": { "arch": "Preference alignment (RLHF/DPO, A091) awareness for LLM selection discussions." }
+  },
+  "project": {
+    "id": "co2",
+    "name": "Vehicle CO2 Emissions Prediction",
+    "summary": "A continuous practical project that evolves with your Scaler topics. Use a public dataset (for example a government fuel-consumption and CO2 ratings dataset) or synthetic data; never employer-confidential data. Label it a portfolio simulation.",
+    "stages": [
+      {
+        "id": "co2-1", "topic": "S037", "name": "Frame the problem and explore the data",
+        "pm": "Who uses CO2 predictions (design engineers, compliance team)? Which decision changes? Draft success criteria and an acceptable error.",
+        "eng": "EDA: distributions, outliers and correlations of engine size, cylinders, fuel type and fuel consumption against CO2.",
+        "arch": "List data sources, ownership, refresh cadence and the data-quality checks a pipeline must automate.",
+        "deliverable": "EDA notebook and one-page problem statement."
+      },
+      {
+        "id": "co2-2", "topic": "S040", "name": "Baseline linear regression model",
+        "pm": "Compare the achieved error with the acceptable error agreed in stage 1.",
+        "eng": "Pipeline with ColumnTransformer, linear regression, MAE/RMSE/R2, residual analysis; try Ridge/Lasso.",
+        "arch": "Separate training from inference; decide which artefacts are versioned (data snapshot, pipeline, metrics).",
+        "deliverable": "Reproducible pipeline and metrics report with residual plots."
+      },
+      {
+        "id": "co2-3", "topic": "S041", "name": "Regularisation and a compliance classifier",
+        "pm": "Reframe one decision as classification: will this configuration exceed the emission limit?",
+        "eng": "Apply L1/L2 regularisation; train a logistic-regression compliance classifier.",
+        "arch": "Keep the emission limit and threshold as configuration, not code.",
+        "deliverable": "Regularisation comparison and compliance classifier."
+      },
+      {
+        "id": "co2-4", "topic": "S042", "name": "Threshold selection from business cost",
+        "pm": "Quantify the cost of a missed non-compliant configuration versus a false alarm.",
+        "eng": "Confusion matrix, precision/recall, PR curve, calibration; choose a threshold.",
+        "arch": "Who owns the threshold, how it is changed and how its effect is monitored.",
+        "deliverable": "Threshold decision note with metrics."
+      },
+      {
+        "id": "co2-5", "topic": "S044", "name": "Non-linear relationships with decision trees",
+        "pm": "Do users need a decision path they can read? Record the explainability requirement.",
+        "eng": "Regression tree versus linear baseline; depth, pruning and overfitting.",
+        "arch": "How explanations would be delivered through the API to the consuming tool.",
+        "deliverable": "Tree versus baseline comparison."
+      },
+      {
+        "id": "co2-6", "topic": "S045", "name": "Ensemble comparison and model selection",
+        "pm": "Is the accuracy gain worth the loss of explainability and the extra cost?",
+        "eng": "Random forest and gradient boosting with cross-validated tuning.",
+        "arch": "Write a model-selection ADR: accuracy, latency, explainability, operating cost.",
+        "deliverable": "Model comparison table and model-selection ADR."
+      },
+      {
+        "id": "co2-7", "topic": "S062", "name": "Lifecycle and retraining plan",
+        "pm": "When does the model stop being useful (new regulations, new powertrains)?",
+        "eng": "Version data, code and model; define the retraining procedure.",
+        "arch": "Lifecycle traceability (V-model mapping), retraining triggers and ownership.",
+        "deliverable": "Lifecycle and retraining plan."
+      },
+      {
+        "id": "co2-8", "topic": "S065", "name": "Integrate the selected model into an application",
+        "pm": "Interactive estimates in the configuration tool or nightly reports? Confirm the latency users need.",
+        "eng": "Serve the model via a REST endpoint and a batch-scoring job; test both.",
+        "arch": "Choose serving pattern, API contract, failure fallback and deployment strategy (exercise AX01).",
+        "deliverable": "Running service, API contract and serving ADR."
+      },
+      {
+        "id": "co2-9", "topic": "S066", "name": "Tracking, registry and monitoring",
+        "pm": "Which KPI shows the model still helps; who reacts to an alert?",
+        "eng": "MLflow tracking and registry, Optuna tuning, Docker image, drift checks.",
+        "arch": "Promotion and rollback through the registry; drift monitoring and alert routing (exercise AX02).",
+        "deliverable": "Registry-based promotion flow and monitoring plan."
+      },
+      {
+        "id": "co2-10", "topic": "S068", "name": "End-to-end production architecture",
+        "pm": "Business case: who benefits, cost, expected value and success metrics.",
+        "eng": "Validate feasibility of the data flow and training/serving split.",
+        "arch": "Design document: requirements, NFRs, data flow, serving, monitoring, security and trade-offs.",
+        "deliverable": "Architecture design document and ADR set."
+      },
+      {
+        "id": "co2-11", "topic": "S071", "name": "Scalability and cost (optional)",
+        "pm": "Cost per prediction versus value delivered.",
+        "eng": "Caching repeated configurations; simple load test.",
+        "arch": "Scaling, caching, queueing and availability targets with a cost estimate.",
+        "deliverable": "Capacity and cost estimate."
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "AX01", "title": "CO2 prediction service: deployment and integration", "unlock_topic": "S065", "project_stage": "co2-8",
+      "scenario": "A vehicle design team wants CO2 estimates inside their configuration tool while engineers edit configurations (about 200 users). The compliance team also runs a nightly check over about 50,000 configurations. The company has an existing cloud account and an on-premise engineering network.",
+      "decisions": ["Local (on-premise) deployment or cloud deployment?", "Real-time prediction, batch prediction, or both?", "REST API or another integration approach?", "How should model updates be handled?", "What happens if the prediction service fails?", "How should predictions be monitored?"],
+      "competencies": ["AR2", "AR4", "AR5", "AR7", "AR11"]
+    },
+    {
+      "id": "AX02", "title": "CO2 model updates and monitoring", "unlock_topic": "S066", "project_stage": "co2-9",
+      "scenario": "New powertrain types and an updated emissions regulation arrive next year. The current model was trained on last year's data and is used by design and compliance teams.",
+      "decisions": ["What triggers retraining (schedule, drift, regulation change)?", "Which validation gate must a new model pass before promotion?", "How is a bad model rolled back?", "Which drift signals do you monitor and who is alerted?", "How do you keep traceability between data, model and decision?"],
+      "competencies": ["AR7", "AR10", "AR11"]
+    },
+    {
+      "id": "AX03", "title": "Model selection for emissions compliance", "unlock_topic": "S045", "project_stage": "co2-6",
+      "scenario": "Gradient boosting reduces RMSE by 15% versus linear regression, but auditors ask why a specific configuration was flagged. Predictions are needed in under 300 ms in the configuration tool.",
+      "decisions": ["Which model do you select and why?", "How do you satisfy the explainability requirement?", "What latency and cost evidence do you need?", "Under which conditions would you change the decision?"],
+      "competencies": ["AR1", "AR11", "AR13", "SH3"]
+    },
+    {
+      "id": "AX04", "title": "Feature store or not?", "unlock_topic": "S064",
+      "scenario": "Two teams (CO2 prediction and warranty-cost prediction) use overlapping vehicle features. Each currently computes features in its own notebook.",
+      "decisions": ["Introduce a feature store, a shared feature table, or keep separate pipelines?", "How do you guarantee point-in-time correctness?", "Who owns shared features?", "What is the cost of your choice?"],
+      "competencies": ["AR3", "AR11"]
+    },
+    {
+      "id": "AX05", "title": "Engineering knowledge assistant: prompting, RAG or fine-tuning?", "unlock_topic": "S073",
+      "scenario": "Engineers want answers from 20,000 internal requirement and test documents with citations. Documents change weekly and some are restricted to specific programmes.",
+      "decisions": ["Prompting only, RAG, fine-tuning, or a combination?", "How is document access control enforced?", "How is answer quality evaluated before and after release?", "What happens when retrieval finds nothing relevant?"],
+      "competencies": ["AR2", "AR8", "SH3"]
+    },
+    {
+      "id": "AX06", "title": "LLM hosting: managed API or self-hosted open-weight model?", "unlock_topic": "S079",
+      "scenario": "The knowledge assistant reaches 1,500 daily users. Data-residency rules apply and finance asks for a predictable monthly cost.",
+      "decisions": ["Managed API, self-hosted open-weight model, or a routed mix?", "How do you size capacity and estimate cost per conversation?", "How do you handle provider outages or GPU failures?", "What would make you revisit the decision?"],
+      "competencies": ["AR6", "AR9", "AR11"]
+    },
+    {
+      "id": "AX07", "title": "Agent autonomy and human approval", "unlock_topic": "S074",
+      "scenario": "An agent can create change requests in the engineering tool and email suppliers. Mistakes are costly and hard to reverse.",
+      "decisions": ["Which actions are autonomous and which need human approval?", "How is the agent's identity and permission scope managed?", "How are retries made safe (idempotency)?", "How is every action traced and audited?"],
+      "competencies": ["AR8", "AR11"]
+    },
+    {
+      "id": "AX08", "title": "Monolith or microservices for an AI feature?", "unlock_topic": "S069",
+      "scenario": "A small team of four is adding the CO2 estimate and a document assistant to an existing engineering web application.",
+      "decisions": ["Extend the monolith, add one AI service, or split into several services?", "Where does model-specific data live?", "Synchronous API or event-driven integration?", "How does the choice affect team delivery speed?"],
+      "competencies": ["AR4", "AR5", "AR11"]
+    }
+  ],
+  "competencies": [
+    { "id": "SH1", "name": "ML and AI fundamentals", "tracks": ["arch", "pm"], "lenses": ["eng"], "topics": ["S040", "S041", "S044", "S045", "S054", "S061"], "extras": [], "target": { "arch": "L3", "pm": "L2" } },
+    { "id": "SH2", "name": "Model evaluation and AI model limitations", "tracks": ["arch", "pm"], "lenses": ["eng", "pm"], "topics": ["S040", "S042", "S003", "S020", "S073"], "extras": ["A004", "A031", "A065"], "target": { "arch": "L3", "pm": "L2" } },
+    { "id": "SH3", "name": "AI feasibility (build / buy / adapt)", "tracks": ["arch", "pm"], "lenses": ["arch", "pm"], "topics": ["S001", "S057", "S078"], "extras": ["A001", "A038", "A066"], "target": { "arch": "L3", "pm": "L2" } },
+    { "id": "SH4", "name": "Responsible AI and governance", "tracks": ["arch", "pm"], "lenses": ["arch", "pm"], "topics": ["S003", "S058", "S080", "S092"], "extras": ["A084", "A088", "X011"], "target": { "arch": "L2", "pm": "L2" } },
+    { "id": "AR1", "name": "Model selection and justification", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S040", "S044", "S045", "S057", "S078"], "extras": ["A033", "X005"], "target": { "arch": "L3" } },
+    { "id": "AR2", "name": "End-to-end AI architecture", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S020", "S068", "S073"], "extras": ["A052", "A017", "X002"], "target": { "arch": "L3" } },
+    { "id": "AR3", "name": "Data architecture", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S037", "S064", "S117", "S119"], "extras": ["A027", "A045", "A089"], "target": { "arch": "L3" } },
+    { "id": "AR4", "name": "Application integration", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S014", "S065", "S069"], "extras": ["A011", "A013", "A055"], "target": { "arch": "L3" } },
+    { "id": "AR5", "name": "API design", "tracks": ["arch"], "lenses": ["arch", "eng"], "topics": ["S065", "S069"], "extras": ["A025", "A054"], "target": { "arch": "L3" } },
+    { "id": "AR6", "name": "Cloud architecture", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S022", "S067"], "extras": ["A020", "A050", "A051"], "target": { "arch": "L3" } },
+    { "id": "AR7", "name": "Deployment and MLOps", "tracks": ["arch"], "lenses": ["arch", "eng"], "topics": ["S062", "S063", "S065", "S080"], "extras": ["A029", "A043", "A047", "A083"], "target": { "arch": "L3" } },
+    { "id": "AR8", "name": "Security", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S072", "S073", "S080"], "extras": ["A059", "A060", "A064", "A071", "X009"], "target": { "arch": "L3" } },
+    { "id": "AR9", "name": "Scalability and reliability", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S070", "S071", "S079"], "extras": ["A056", "A058", "A080", "A081"], "target": { "arch": "L3" } },
+    { "id": "AR10", "name": "Monitoring and observability", "tracks": ["arch"], "lenses": ["arch", "eng"], "topics": ["S020", "S066", "S080"], "extras": ["A048", "A049", "A070", "A086"], "target": { "arch": "L3" } },
+    { "id": "AR11", "name": "Architecture decision-making", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S045", "S068"], "extras": ["X003", "X005", "X008"], "target": { "arch": "L3" }, "uses_adrs": true },
+    { "id": "AR12", "name": "Technical leadership", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S062"], "extras": ["X012", "A005", "A087"], "target": { "arch": "L3" } },
+    { "id": "AR13", "name": "Design justification", "tracks": ["arch"], "lenses": ["arch"], "topics": ["S068", "S071"], "extras": ["X008", "A052"], "target": { "arch": "L3" }, "uses_adrs": true },
+    { "id": "PM1", "name": "Business problem identification", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S001", "S010", "S037", "S040"], "extras": ["X001", "A010"], "target": { "pm": "L3" } },
+    { "id": "PM2", "name": "Product discovery", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S010", "S017"], "extras": ["A010", "A014"], "target": { "pm": "L3" } },
+    { "id": "PM3", "name": "User research", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S007", "S017"], "extras": ["A008", "A014"], "target": { "pm": "L2" } },
+    { "id": "PM4", "name": "Product requirements", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S020", "S065"], "extras": ["A018", "X004"], "target": { "pm": "L3" } },
+    { "id": "PM5", "name": "Product strategy", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S018", "S062"], "extras": ["A015", "A042"], "target": { "pm": "L2" } },
+    { "id": "PM6", "name": "Product roadmap", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S062"], "extras": ["A042"], "target": { "pm": "L2" } },
+    { "id": "PM7", "name": "AI product success metrics", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S020", "S042", "S066"], "extras": ["A028", "A031", "A090"], "target": { "pm": "L3" } },
+    { "id": "PM8", "name": "Business value and ROI", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S068", "S071", "S079"], "extras": ["A053", "A057", "A082", "X006"], "target": { "pm": "L3" } },
+    { "id": "PM9", "name": "Product lifecycle management", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S062", "S080"], "extras": ["A021", "A042"], "target": { "pm": "L2" } },
+    { "id": "PM10", "name": "Risk management", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S003", "S072", "S080"], "extras": ["X009", "A084"], "target": { "pm": "L2" } },
+    { "id": "PM11", "name": "Stakeholder management", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S020"], "extras": ["X007", "A021"], "target": { "pm": "L2" } },
+    { "id": "PM12", "name": "Product prioritisation and business trade-offs", "tracks": ["pm"], "lenses": ["pm"], "topics": ["S045", "S068"], "extras": ["A042", "X006"], "target": { "pm": "L3" } }
+  ]
+}
