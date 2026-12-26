@@ -30,14 +30,14 @@ The prompt builder defaults to **Three-Perspective Learning** for Scaler topics;
 
 The **Career readiness** tab shows two independent tracks (AI Solution Architect and AI Product Manager) with shared, Architect-specific and PM-specific competencies, Scaler coverage, demonstrated depth, practical evidence, interview readiness and outstanding additional learning. There is no combined readiness percentage, and Scaler coverage never counts as readiness. The tab also holds:
 
-- The continuous **Vehicle CO2 Emissions Prediction** project, evolving from EDA to production architecture.
+- A collapsible **Projects** list: the continuous **Vehicle CO2 Emissions Prediction** project (evolving from EDA to production architecture), portfolio projects P001-P006 (status stays in Topics), and your own projects added with **+ Add project** (name, track tags, problem, linked topic IDs, milestones, status, evidence, notes). Rows carry ASA/APM tags rather than separate role groups, because most projects serve both tracks.
 - **Architecture decision exercises** with tutor-evaluation prompts that assess reasoning and trade-offs.
 - An **Architecture Decision Record** portfolio (copyable as Markdown).
 - **Market relevance validation** per track. The app never fetches job data; it shows "Not validated", "Limited sample" or "Stale" unless you record when and how many job descriptions you checked.
 
 ## Data compatibility and rollback
 
-- Existing topic IDs, statuses, evidence, gates, stages and preferences are untouched. New data lives in optional fields (`perspectives`, `exercises`, `adrs`, `market`) in the same local-storage record, JSON backup and Drive file.
+- Existing topic IDs, statuses, evidence, gates, stages and preferences are untouched. New data lives in optional fields (`perspectives`, `exercises`, `adrs`, `market`, `projects`) in the same local-storage record, JSON backup and Drive file.
 - Backups are now `version: 2`; version 1 backups still restore. Older app versions can read version 2 backups but ignore, and on their next save drop, the new fields.
 - Rollback: download a JSON backup first, then redeploy the previous commit. Restoring that backup in a later version brings the new data back.
 

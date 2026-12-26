@@ -405,7 +405,13 @@ input[type="time"] { min-height: 40px; width: 100%; padding: 8px 11px; border: 1
 .persp-controls label { display: grid; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 750; }
 .persp-controls select, .concept-row select { min-height: 32px; padding: 4px 6px; font-size: 12px; font-weight: 400; }
 .concept-list { display: grid; gap: 5px; margin: 6px 0 0; padding: 0; list-style: none; }
-.concept-row { display: grid; grid-template-columns: 1fr 74px; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eef2f2; font-size: 12px; }
+.concept-row { display: grid; grid-template-columns: 1fr 130px; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eef2f2; font-size: 12px; }
+.level-legend { grid-column: 1 / -1; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fbfdfd; font-size: 12px; }
+.level-legend summary { color: var(--teal-dark); cursor: pointer; font-weight: 750; }
+.legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; color: #405b62; }
+.legend-grid ul { margin: 4px 0 0; padding-left: 16px; }
+.legend-grid li { margin: 3px 0; }
+@media (max-width: 560px) { .legend-grid { grid-template-columns: 1fr; } }
 .concept-flag { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #e4f3f1; color: var(--teal-dark); font-size: 10px; font-weight: 750; }
 .concept-flag.is-locked { background: #fff8ed; color: #75531f; }
 .pill.is-met { background: #e3f4ea; color: #285d3c; }
@@ -435,8 +441,17 @@ input[type="time"] { min-height: 40px; width: 100%; padding: 8px 11px; border: 1
 .track-panel h4 { margin: 16px 0 6px; font-size: 13px; }
 .foundation-panel { grid-column: 1 / -1; border-top: 4px solid #3d6fb0; }
 .foundation-panel .pill-list { gap: 8px; }
-.comp-row, .exercise-card, .adr-card, .stage-progress details { margin: 6px 0; border: 1px solid var(--line); border-radius: 9px; background: white; }
-.comp-row summary, .exercise-card summary, .adr-card summary, .stage-progress summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; cursor: pointer; font-size: 13px; }
+.comp-row, .exercise-card, .adr-card, .stage-progress details, .project-card { margin: 6px 0; border: 1px solid var(--line); border-radius: 9px; background: white; }
+.comp-row summary, .exercise-card summary, .adr-card summary, .stage-progress summary, .project-card summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; cursor: pointer; font-size: 13px; }
+.project-card { border-radius: 12px; }
+.project-card[open] { border-color: var(--teal-dark); }
+.project-card > summary { justify-content: space-between; padding: 12px 14px; }
+.project-title { font-weight: 750; font-size: 14px; }
+.project-side { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.project-body { display: grid; gap: 8px; padding: 0 14px 14px; font-size: 12px; color: #405b62; }
+.project-body p { margin: 0; }
+.project-roles { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 0; padding: 0; border: 0; }
+.project-roles legend { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 750; }
 .comp-row summary small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
 .comp-name { font-weight: 750; }
 .comp-body, .exercise-body, .adr-body { display: grid; gap: 7px; padding: 0 10px 10px; font-size: 12px; color: #405b62; }

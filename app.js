@@ -8,6 +8,22 @@ const DEPTH_MEANING = {
   L4: "Architect: choose and defend trade-offs"
 };
 const DEPTH_ORDER = Object.keys(DEPTH_MEANING);
+const DEPTH_SHORT = { L0: "Not started", L1: "Awareness", L2: "Working", L3: "Independent", L4: "Architect" };
+const INTERVIEW_MEANING = {
+  L1: "Basic understanding",
+  L2: "Can explain and apply independently",
+  L3: "Can justify decisions in realistic scenarios (needs a practical exercise, design review or mock interview)"
+};
+
+function levelLegend() {
+  return `<details class="level-legend">
+    <summary>What do the L levels mean?</summary>
+    <div class="legend-grid">
+      <div><strong>Learning depth (L0-L4)</strong> - how well you know the topic<ul>${DEPTH_ORDER.map((depth) => `<li><b>${depth}</b> ${escapeHtml(DEPTH_MEANING[depth])}</li>`).join("")}</ul></div>
+      <div><strong>Interview level (L1-L3)</strong> - how well you perform when assessed<ul>${Object.entries(INTERVIEW_MEANING).map(([level, text]) => `<li><b>${level}</b> ${escapeHtml(text)}</li>`).join("")}</ul></div>
+    </div>
+  </details>`;
+}
 const STAGE_STATUS = ["Not Started", "Planning", "Active", "Completed"];
 const STAGE_GATES = {
   F0: [],
@@ -961,6 +977,7 @@ function buildBackup() {
     perspectives: appState.perspectives,
     exercises: appState.exercises,
     adrs: appState.adrs,
+    projects: appState.projects,
     market: appState.market,
     preferences: appState.preferences
   };
@@ -1369,12 +1386,13 @@ function careerStateFrom(source) {
     perspectives: { ...plainObject(data.perspectives) },
     exercises: { ...plainObject(data.exercises) },
     adrs: normalizeAdrs(data.adrs),
+    projects: normalizeAdrs(data.projects),
     market: { ...plainObject(data.market) }
   };
 }
 
 function hasLocalProgress() {
-  return Object.keys(appState.items).length > 0 || Object.keys(appState.perspectives).length > 0 || appState.adrs.length > 0
+  return Object.keys(appState.items).length > 0 || Object.keys(appState.perspectives).length > 0 || appState.adrs.length > 0 || appState.projects.length > 0
     || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0;
 }
 
@@ -1619,7 +1637,7 @@ function basisOptions(selected) {
 }
 
 function shortDepthOptions(selected) {
-  return DEPTH_ORDER.map((depth) => `<option value="${depth}" title="${escapeHtml(DEPTH_MEANING[depth])}" ${depth === (selected || "L0") ? "selected" : ""}>${depth}</option>`).join("");
+  return DEPTH_ORDER.map((depth) => `<option value="${depth}" title="${escapeHtml(DEPTH_MEANING[depth])}" ${depth === (selected || "L0") ? "selected" : ""}>${depth} ${DEPTH_SHORT[depth]}</option>`).join("");
 }
 
 function simpleOptions(values, selected) {
@@ -1696,6 +1714,7 @@ function renderPerspectiveSection(item) {
     <summary>Three-Perspective Learning (recommended): business, technical, architecture</summary>
     <div class="persp-body">
       <p class="muted">Career priority for this topic: Architect ${weights.arch}% - Engineer foundation ${weights.eng}% - Product Manager ${weights.pm}%. Teaching order follows the learning sequence below.</p>
+      ${levelLegend()}
       <div class="detail-block"><strong>Concept prerequisites:</strong> ${prereqs}</div>
       <ol class="persp-steps">${steps.map((step) => `<li class="${step.done ? "is-done" : step.required ? "" : "is-optional"}"><span aria-hidden="true">${step.done ? "\u2713" : step.required ? "\u25CB" : "\u2013"}</span> ${escapeHtml(step.label)} <small>${escapeHtml(step.required ? step.note : "optional here")}</small></li>`).join("")}</ol>
       <div class="persp-grid">${LENS_KEYS.map((lens, index) => renderLensBlock(info, state, lens, index + 1)).join("")}</div>
@@ -1899,9 +1918,9 @@ function stateChip(state) {
 function competencyRow(row, track) {
   const { comp } = row;
   return `<details class="comp-row" ${keepOpen(`comp-${track}-${comp.id}`)}>
-    <summary><span class="comp-name">${escapeHtml(comp.name)}</span>${stateChip(row.state)}<small>Depth ${DEPTH_ORDER[row.depth]} / target ${DEPTH_ORDER[row.targetRank]} - Interview ${row.interview ? `L${row.interview}` : "not assessed"}</small></summary>
+    <summary><span class="comp-name">${escapeHtml(comp.name)}</span>${stateChip(row.state)}<small>Depth ${DEPTH_ORDER[row.depth]} ${DEPTH_SHORT[DEPTH_ORDER[row.depth]]} / target ${DEPTH_ORDER[row.targetRank]} ${DEPTH_SHORT[DEPTH_ORDER[row.targetRank]]} - Interview ${row.interview ? `L${row.interview} ${INTERVIEW_MEANING[`L${row.interview}`].split(" (")[0]}` : "not assessed"}</small></summary>
     <div class="comp-body">
-      <div><strong>Required competency:</strong> ${escapeHtml(comp.name)} at ${DEPTH_ORDER[row.targetRank]}, assessed through the ${comp.lenses.map((lens) => perspectives.lenses[lens].label).join(" / ")} lens.</div>
+      <div><strong>Required competency:</strong> ${escapeHtml(comp.name)} at ${DEPTH_ORDER[row.targetRank]} (${escapeHtml(DEPTH_MEANING[DEPTH_ORDER[row.targetRank]])}), assessed through the ${comp.lenses.map((lens) => perspectives.lenses[lens].label).join(" / ")} lens.</div>
       <div><strong>Scaler coverage:</strong> ${row.covered.length}/${comp.topics.length} topics attended or later (coverage is not readiness). ${comp.topics.map((id) => gotoTopicButton(id, `${id} ${progressFor(id)["Status"]}`)).join(" ")}</div>
       <div><strong>Practical evidence:</strong> ${row.evidence.length ? escapeHtml(row.evidence.join("; ")) : "None recorded yet."}</div>
       <div><strong>Additional learning:</strong> ${row.missingExtras.length ? row.missingExtras.map((id) => `<span class="pill">${escapeHtml(topicLabel(id))}</span>`).join(" ") : "No outstanding additional items."}</div>
@@ -1931,7 +1950,7 @@ function renderTrackPanel(track) {
     <p class="eyebrow">${track === "arch" ? "Primary target" : "Secondary target"}</p>
     <h3>${escapeHtml(TRACK_LABEL[track])} readiness</h3>
     <div class="state-counts">${["Demonstrated", "Developing", "Missing"].map((state) => `<span class="state-chip state-${state.toLowerCase()}">${counts[state]} ${state.toLowerCase()}</span>`).join("")}<span class="muted">of ${rows.length} competencies</span></div>
-    <p class="muted">Interview readiness: ${l2} competencies assessed at L2+, ${l3} at L3. ${escapeHtml(trackEvidenceLine(track))}</p>
+    <p class="muted">Interview readiness: ${l2} competencies assessed at L2+ (explain and apply independently), ${l3} at L3 (justify decisions in realistic scenarios). ${escapeHtml(trackEvidenceLine(track))}</p>
     <p class="market-line market-${market.level}">${escapeHtml(market.text)}</p>
     <h4>Shared competencies (count for both tracks)</h4>
     ${shared.map((row) => competencyRow(row, track)).join("")}
@@ -1948,7 +1967,7 @@ function renderFoundationPanel() {
     <p class="eyebrow">Shared technical foundation</p>
     <h3>AI Engineer competencies</h3>
     <p class="muted">${met.length} of ${topics.length} attended core topics meet their technical target (Engineer depth at target or Scaler status Practised). The Engineer lens supports both career tracks; it is not a third career target.</p>
-    <div class="pill-list">${gaps.length ? gaps.map((topic) => gotoTopicButton(topic.id, `${topic.id} below ${DEPTH_ORDER[techTarget(topic)]}`)).join("") : `<span class="pill">No technical gaps on attended topics.</span>`}</div>
+    <div class="pill-list">${gaps.length ? gaps.map((topic) => gotoTopicButton(topic.id, `${topic.id} below ${DEPTH_ORDER[techTarget(topic)]} ${DEPTH_SHORT[DEPTH_ORDER[techTarget(topic)]]}`)).join("") : `<span class="pill">No technical gaps on attended topics.</span>`}</div>
   </article>`;
 }
 
@@ -1957,6 +1976,84 @@ function stageState(stage) {
   if (perspectiveState(stage.topic).evidence.trim()) return "Evidence recorded";
   if (!classStarted(stage.topic)) return "Upcoming";
   return info && unmetPrereqs(info).length ? "Prerequisites first" : "Ready to build";
+}
+
+const PROJECT_ROLES = [["arch", "ASA", "Solution Architect"], ["pm", "APM", "AI Product Manager"]];
+const PROJECT_FIELDS = [
+  ["problem", "Problem statement", "Who has the problem, and what decision or outcome changes?"],
+  ["milestones", "Milestones (one per line)", "1. Data and EDA\n2. Baseline model\n3. Serving and monitoring"],
+  ["evidence", "Evidence link or path", "Repository, notebook, design doc..."],
+  ["notes", "Notes", "Gaps, reviewer feedback, next step..."]
+];
+
+function projectTags(roles) {
+  return PROJECT_ROLES.filter(([role]) => roleList(roles).includes(role))
+    .map(([, code, label]) => `<span class="role-tag role-${code.toLowerCase()}" title="${label}">${code}</span>`).join("");
+}
+
+function projectRow(key, title, roles, chip, body) {
+  return `<details class="project-card" ${keepOpen(key)}>
+    <summary><span class="project-title">${title}</span><span class="project-side">${projectTags(roles)}${chip}</span></summary>
+    <div class="project-body">${body}</div>
+  </details>`;
+}
+
+function renderCurriculumProject() {
+  const project = perspectives.project;
+  const recorded = project.stages.filter((stage) => perspectiveState(stage.topic).evidence.trim()).length;
+  const chip = `<span class="state-chip ${recorded ? "state-developing" : "state-missing"}">${recorded}/${project.stages.length} stages</span>`;
+  return projectRow(`project-${project.id}`, escapeHtml(project.name), project.roles || ["arch", "pm"], chip, renderProjectStages());
+}
+
+function renderPortfolioProject(project) {
+  const status = progressFor(project.id)["Status"];
+  const eligibility = eligibilityFor(itemById.get(project.id));
+  const chip = `<span class="status-chip${isDone(project.id) ? " is-done" : ""}">${escapeHtml(status)}</span>`;
+  const body = `<p>${escapeHtml(project.scope)}</p>
+    <div><strong>Timing:</strong> start after ${gotoTopicButton(project.start_after)}; complete by ${escapeHtml(project.complete_by)}.</div>
+    <div><strong>Topics applied:</strong> ${escapeHtml(project.topics)}</div>
+    <div class="eligibility-box ${eligibility.unlocked ? "" : "is-locked"}"><strong>${eligibility.unlocked ? "Unlocked" : "Locked"}</strong>${escapeHtml(eligibility.text)}</div>
+    <div>Status, evidence and the tutor prompt live in the topic list. ${gotoTopicButton(project.id, `Open ${project.id} in Topics`)}</div>`;
+  return projectRow(`project-${project.id}`, `${escapeHtml(project.id)} - ${escapeHtml(project.name)}`, project.roles, chip, body);
+}
+
+function renderCustomProject(project) {
+  const field = (name) => `data-proj-id="${escapeHtml(project.id)}" data-proj-field="${name}"`;
+  const linked = [...expandSkillReferences(project.topics || "")].filter((id) => itemById.has(id));
+  const milestones = String(project.milestones || "").split("\n").filter((line) => line.trim()).length;
+  const chip = `<span class="status-chip${["Implemented", "Reviewed"].includes(project.status) ? " is-done" : ""}">${escapeHtml(project.status || "Not Started")}</span>`;
+  const body = `<div class="adr-meta">
+      <label class="stack-label">Project name<input type="text" ${field("name")} value="${escapeHtml(project.name || "")}"></label>
+      <label class="stack-label">Status<select ${field("status")}>${statusOptions(project.status || "Not Started")}</select></label>
+      <fieldset class="project-roles"><legend>Career track</legend>${PROJECT_ROLES.map(([role, code]) => `<label class="check-chip"><input type="checkbox" ${field("roles")} value="${role}" ${roleList(project.roles).includes(role) ? "checked" : ""}> ${code}</label>`).join("")}</fieldset>
+    </div>
+    <label class="stack-label">Linked Scaler topics or skills (IDs)<input type="text" ${field("topics")} value="${escapeHtml(project.topics || "")}" placeholder="S040, S065, A029"></label>
+    <div>${linked.length ? linked.map((id) => gotoTopicButton(id)).join(" ") : "<span class=\"muted\">No recognised topic IDs yet.</span>"}</div>
+    ${PROJECT_FIELDS.map(([name, label, hint]) => `<label class="stack-label">${escapeHtml(label)}<textarea rows="${name === "milestones" ? 4 : 2}" ${field(name)} placeholder="${escapeHtml(hint)}">${escapeHtml(project[name] || "")}</textarea></label>`).join("")}
+    <p class="muted">${milestones} milestone${milestones === 1 ? "" : "s"}. Your own project: saved with your progress, backups and Drive sync. Label simulated work as a portfolio simulation.</p>
+    <button class="button button-danger" type="button" data-proj-delete="${escapeHtml(project.id)}">Delete project</button>`;
+  const title = `${escapeHtml(project.id)} - <span data-proj-title="${escapeHtml(project.id)}">${escapeHtml(project.name || "Untitled project")}</span>`;
+  return projectRow(`project-${project.id}`, title, project.roles, chip, body);
+}
+
+function renderProjectList() {
+  return [renderCurriculumProject(), ...roadmap.projects.map(renderPortfolioProject), ...appState.projects.map(renderCustomProject)].join("");
+}
+
+function createProject() {
+  const next = appState.projects.reduce((max, project) => Math.max(max, Number(String(project.id).replace(/\D/g, "")) || 0), 0) + 1;
+  const now = new Date().toISOString();
+  // "U" prefix keeps custom IDs out of the S/A/X/P roadmap ID namespace.
+  const project = { id: `U${String(next).padStart(3, "0")}`, name: "", roles: ["arch"], status: "Not Started", topics: "", ...Object.fromEntries(PROJECT_FIELDS.map(([name]) => [name, ""])), createdAt: now, updatedAt: now };
+  appState.projects.push(project);
+  openDetails.add(`project-${project.id}`);
+  writeSavedState();
+  renderCareer();
+  const input = document.querySelector(`[data-proj-id="${project.id}"][data-proj-field="name"]`);
+  if (input) {
+    input.scrollIntoView({ block: "center" });
+    input.focus();
+  }
 }
 
 function renderProjectStages() {
@@ -2041,11 +2138,11 @@ function renderCareer() {
   if (!roadmap) return;
   if (!perspectives) {
     $("#career-tracks").innerHTML = `<p class="notice notice-warm">Three-Perspective data (perspectives.json) could not be loaded. Existing dashboard features still work.</p>`;
-    ["#co2-project", "#exercise-list", "#adr-list", "#market-panels"].forEach((selector) => { $(selector).innerHTML = ""; });
+    ["#project-list", "#exercise-list", "#adr-list", "#market-panels"].forEach((selector) => { $(selector).innerHTML = ""; });
     return;
   }
-  $("#career-tracks").innerHTML = renderTrackPanel("arch") + renderTrackPanel("pm") + renderFoundationPanel();
-  $("#co2-project").innerHTML = renderProjectStages();
+  $("#career-tracks").innerHTML = levelLegend() + renderTrackPanel("arch") + renderTrackPanel("pm") + renderFoundationPanel();
+  $("#project-list").innerHTML = renderProjectList();
   $("#exercise-list").innerHTML = renderExercises();
   $("#adr-list").innerHTML = renderAdrs();
   $("#market-panels").innerHTML = renderMarketPanels();
@@ -2141,6 +2238,14 @@ function bindCareerEvents() {
     const target = event.target.closest("button");
     if (!target) return;
     if (target.id === "adr-new") createAdr({});
+    else if (target.id === "project-new") createProject();
+    else if (target.dataset.projDelete) {
+      const id = target.dataset.projDelete;
+      if (!window.confirm(`Delete project ${id}? This cannot be undone unless you have a backup.`)) return;
+      appState.projects = appState.projects.filter((entry) => entry.id !== id);
+      writeSavedState();
+      renderCareer();
+    }
     else if (target.dataset.promptExercise) openPrompt("", "", { exerciseId: target.dataset.promptExercise });
     else if (target.dataset.promptMarket) openPrompt("", "", { marketTrack: target.dataset.promptMarket });
     else if (target.dataset.adrFromExercise) {
@@ -2169,6 +2274,22 @@ function bindCareerEvents() {
       adr.updatedAt = new Date().toISOString();
     } else if (target.dataset.marketTrack && target.dataset.marketField) {
       appState.market[target.dataset.marketTrack] = { ...marketState(target.dataset.marketTrack), [target.dataset.marketField]: target.value };
+    } else if (target.dataset.projId && target.dataset.projField) {
+      const project = appState.projects.find((entry) => entry.id === target.dataset.projId);
+      if (!project) return false;
+      if (target.dataset.projField === "roles") {
+        const roles = new Set(roleList(project.roles));
+        if (target.checked) roles.add(target.value);
+        else roles.delete(target.value);
+        project.roles = PROJECT_ROLES.map(([role]) => role).filter((role) => roles.has(role));
+      } else {
+        project[target.dataset.projField] = target.value;
+      }
+      project.updatedAt = new Date().toISOString();
+      if (target.dataset.projField === "name") {
+        const title = document.querySelector(`[data-proj-title="${project.id}"]`);
+        if (title) title.textContent = target.value || "Untitled project";
+      }
     } else {
       return false;
     }
@@ -2176,12 +2297,12 @@ function bindCareerEvents() {
     return true;
   };
   view.addEventListener("input", (event) => {
-    if (["TEXTAREA", "INPUT"].includes(event.target.tagName) && !["date", "number"].includes(event.target.type)) saveCareerField(event.target);
+    if (["TEXTAREA", "INPUT"].includes(event.target.tagName) && !["date", "number", "checkbox"].includes(event.target.type)) saveCareerField(event.target);
   });
   // Re-render only after discrete choices so typing never loses focus.
   view.addEventListener("change", (event) => {
     const target = event.target;
-    if (target.tagName === "SELECT" || ["date", "number"].includes(target.type)) {
+    if (target.tagName === "SELECT" || ["date", "number", "checkbox"].includes(target.type)) {
       if (saveCareerField(target)) {
         renderCareer();
         updateDashboard();
@@ -2331,7 +2452,7 @@ function bindEvents() {
     event.target.value = "";
   });
   $("#clear-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
+    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, your projects, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
     appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
     writeSavedState();
     renderAll();

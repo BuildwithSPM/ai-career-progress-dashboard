@@ -642,6 +642,7 @@
   "project": {
     "id": "co2",
     "name": "Vehicle CO2 Emissions Prediction",
+    "roles": ["arch", "pm"],
     "summary": "A continuous practical project that evolves with your Scaler topics. Use a public dataset (for example a government fuel-consumption and CO2 ratings dataset) or synthetic data; never employer-confidential data. Label it a portfolio simulation.",
     "stages": [
       {
