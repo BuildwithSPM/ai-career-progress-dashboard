@@ -235,15 +235,39 @@
     <section id="freelance-view" class="view-section" hidden>
       <div class="section-intro">
         <div>
-          <p class="eyebrow">Freelancing roadmap</p>
-          <h2>Start with evidence. Expand by stage.</h2>
-          <p class="muted">Your existing MBD services are separate from the AI stages. Each AI offer lists its prerequisites and client-facing proof.</p>
+          <p class="eyebrow">Two independent freelance tracks</p>
+          <h2>Offer proven engineering services. Build AI offers with evidence.</h2>
+          <p class="muted">Existing MATLAB/Simulink capabilities remain ready to offer. AI readiness is tracked separately for each service and only changes when you record evidence.</p>
         </div>
       </div>
       <div class="notice notice-warm">
-        Progress is local to this device. For cross-device use, export a backup on one device and import it on the other.
+        Learning time guide: plan 1–2 hours per day in small weekly assignments—e.g. two learning sessions, two implementation sessions, and one evaluation/documentation session. Prefer free or low-cost tools. Use personal projects, synthetic data, or properly licensed public data; never include employer or client confidential information.
       </div>
-      <div id="freelance-stages" class="stage-list"></div>
+      <section class="panel freelance-track" aria-labelledby="engineering-freelance-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Track A · Ready to offer</p>
+            <h3 id="engineering-freelance-heading">Existing engineering freelancing</h3>
+            <p class="muted">These services use your existing professional capability and are not gated by AI learning milestones.</p>
+          </div>
+        </div>
+        <div id="engineering-services" class="engineering-services"></div>
+        <div id="engineering-profile" class="freelance-profile"></div>
+      </section>
+      <section class="freelance-track" aria-labelledby="ai-freelance-heading">
+        <div class="panel freelance-track-heading">
+          <p class="eyebrow">Track B · Independently assessed</p>
+          <h3 id="ai-freelance-heading">AI freelancing readiness</h3>
+          <p class="muted">No service is considered ready because it appears here or because a Scaler topic was attended. Validate the market, demonstrate practical delivery, and record evidence at every service-specific stage.</p>
+          <div id="freelance-platforms" class="freelance-platforms"></div>
+        </div>
+        <div id="ai-freelance-services" class="ai-freelance-services"></div>
+      </section>
+      <details class="legacy-freelance panel">
+        <summary>Existing broad freelance stage checks (kept for compatibility)</summary>
+        <p class="muted">These original F0–F5 checks and their saved status remain unchanged. They are a broad roadmap reference; per-service AI readiness is tracked above.</p>
+        <div id="freelance-stages" class="stage-list"></div>
+      </details>
     </section>
 
     <section id="backup-view" class="view-section" hidden>

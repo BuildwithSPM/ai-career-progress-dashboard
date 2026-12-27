@@ -33,6 +33,110 @@ const STAGE_GATES = {
   F4: ["G5"],
   F5: ["G6"]
 };
+const AI_FREELANCE_STAGES = [
+  ["F0", "Market validation"],
+  ["F1", "Skill verification"],
+  ["F2", "Practical delivery"],
+  ["F3", "Portfolio readiness"],
+  ["F4", "Service definition"],
+  ["F5", "Profile and acquisition"],
+  ["F6", "Paid delivery"]
+];
+const PRACTICAL_RUBRIC = [
+  ["requirements", "Requirement understanding"],
+  ["formulation", "Problem formulation"],
+  ["data", "Data handling"],
+  ["selection", "Algorithm or model selection"],
+  ["implementation", "Implementation"],
+  ["testing", "Testing and evaluation"],
+  ["debugging", "Debugging and troubleshooting"],
+  ["documentation", "Documentation"],
+  ["decisions", "Technical decision-making"],
+  ["delivery", "Delivery quality"]
+];
+const AI_STAGE_FIELDS = {
+  F0: [
+    ["reviewedOn", "Research checked on", "date"],
+    ["sources", "Dated source URLs and notes", "textarea"],
+    ["requirements", "Actual client requirements", "textarea"],
+    ["deliverables", "Typical deliverables", "textarea"],
+    ["requiredSkills", "Required skills and tools", "textarea"],
+    ["competition", "Competition and comparable offers", "textarea"],
+    ["publishedBudgets", "Published project budgets (or state that listings showed none)", "textarea"],
+    ["estimatedRates", "Estimated rates, assumptions, and currency (keep separate from published budgets)", "textarea"],
+    ["duration", "Published or observed project duration", "textarea"],
+    ["entryBarriers", "Entry barriers and profile requirements", "textarea"],
+    ["repeatPotential", "Repeat-business potential and evidence", "textarea"]
+  ],
+  F1: [
+    ["understanding", "Conceptual understanding demonstrated", "textarea"],
+    ["toolProficiency", "Tools and technical fundamentals verified", "textarea"],
+    ["independentImplementation", "Independent implementation evidence", "textarea"],
+    ["prerequisites", "Prerequisites checked (include IDs and gaps)", "textarea"],
+    ["evidence", "Skill-verification evidence link or description", "text"]
+  ],
+  F2: [
+    ["assignmentNotes", "Assignment result and requirement analysis", "textarea"],
+    ["debuggingNotes", "Debugging and troubleshooting evidence", "textarea"],
+    ["qualityNotes", "Quality review and acceptance result", "textarea"],
+    ["effortEstimate", "Actual time spent and estimate variance", "textarea"],
+    ["practicalEvidence", "Practical code, project, or evidence link", "text"]
+  ],
+  F3: [
+    ["projectType", "Project type", "select", ["", "Personal simulation", "Client project (approved and sanitised)"]],
+    ["repository", "GitHub repository or project link", "text"],
+    ["documentation", "Documentation and business-problem explanation", "textarea"],
+    ["demonstration", "Screenshots or demonstration", "textarea"],
+    ["solution", "Solution and result summary", "textarea"],
+    ["simulationLabel", "How personal work is distinguished from client work", "textarea"]
+  ],
+  F4: [
+    ["customer", "Target customer", "textarea"],
+    ["problem", "Customer problem and outcome", "textarea"],
+    ["deliverables", "Deliverables", "textarea"],
+    ["scope", "Included scope", "textarea"],
+    ["exclusions", "Exclusions and boundaries", "textarea"],
+    ["inputs", "Required client inputs and access", "textarea"],
+    ["timeline", "Timeline and assumptions", "textarea"],
+    ["pricingApproach", "Pricing approach and estimate basis (not an unverified market rate)", "textarea"],
+    ["acceptance", "Acceptance criteria", "textarea"]
+  ],
+  F5: [
+    ["platform", "Platform or channel selected", "select", ["", "Upwork", "Fiverr", "Freelancer.com", "Toptal", "Contra", "Professional community", "Direct referral"]],
+    ["headline", "Client-focused headline", "text"],
+    ["overview", "Profile overview using verified experience only", "textarea"],
+    ["keywords", "Skills and search keywords", "textarea"],
+    ["experience", "Relevant experience and certifications", "textarea"],
+    ["portfolioPresentation", "Portfolio presentation and verified proof", "textarea"],
+    ["serviceDescription", "Copy-ready service description", "textarea"],
+    ["proposalDraft", "Tailored proposal draft (problem, proof, approach, deliverables, timeline, question, next step)", "textarea"],
+    ["clientScreening", "Client credibility, budget, fit, and scope-risk checks", "textarea"]
+  ],
+  F6: [
+    ["requirements", "Requirements gathered and confirmed", "textarea"],
+    ["scopeMilestones", "Agreed scope, exclusions, dates, and milestones", "textarea"],
+    ["estimation", "Effort estimate, assumptions, complexity, and risk", "textarea"],
+    ["agreement", "Written agreement and payment-safety checks (no client or contract details)", "textarea"],
+    ["developmentTesting", "Development, testing, and acceptance evidence", "textarea"],
+    ["updates", "Progress-update and issue-escalation plan", "textarea"],
+    ["handover", "Delivery, documentation, and handover", "textarea"],
+    ["revisions", "Revision/support limits and feedback or repeat-work notes", "textarea"]
+  ]
+};
+const AI_STAGE_REQUIRED_FIELDS = {
+  F0: AI_STAGE_FIELDS.F0.map(([key]) => key),
+  F1: AI_STAGE_FIELDS.F1.map(([key]) => key),
+  F2: AI_STAGE_FIELDS.F2.map(([key]) => key),
+  F3: AI_STAGE_FIELDS.F3.map(([key]) => key),
+  F4: AI_STAGE_FIELDS.F4.map(([key]) => key),
+  F5: AI_STAGE_FIELDS.F5.map(([key]) => key),
+  F6: AI_STAGE_FIELDS.F6.map(([key]) => key)
+};
+const AI_STAGE_GUIDANCE = {
+  F4: "Use a written scope with inclusions, exclusions, required inputs, timeline assumptions, acceptance checks, and revision limits. Compare hourly, fixed-scope, and milestone approaches using your own effort and risk assumptions; do not treat marketplace listings as guaranteed rates.",
+  F5: "A tailored proposal should state: the client's problem; relevant demonstrated experience; proposed approach; deliverables; estimated timeline; one important clarification; and an appropriate next step. Screen client credibility, unrealistic budgets, access requests, and scope risks. Review current official platform rules before acting.",
+  F6: "Use written requirements and scope, realistic effort/risk estimates, agreed milestones, test and acceptance evidence, written progress updates, documented handover, and explicit revision/support limits. Verify payment safety and keep client/contract details out of this tracker."
+};
 const DEFAULT_PROGRESS = {
   "Class attended": "",
   "Date completed": "",
@@ -50,6 +154,7 @@ const ROLE_KEYS = ["arch", "pm", "freelance"];
 const DEFAULT_REMINDERS = { roles: ["arch", "pm", "freelance"], days: [1, 2, 3, 4, 5], time: "19:00", minutes: 60, weeks: 4, notify: false, lastNotice: "" };
 
 let roadmap;
+let freelanceCatalog;
 let items = [];
 let itemById = new Map();
 let pathByTopic = new Map();
@@ -59,6 +164,7 @@ let currentView = "dashboard";
 let installPrompt;
 let topicPageSize = 24;
 let topicLimit = topicPageSize;
+const openAIStages = new Set();
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -866,7 +972,252 @@ function stageIsReady(stage) {
   return (STAGE_GATES[stage.id] || []).every((gate) => Boolean(appState.gates[gate]));
 }
 
-function renderFreelance() {
+function aiFreelanceState() {
+  appState.aiFreelance = plainObject(appState.aiFreelance);
+  appState.aiFreelance.services = plainObject(appState.aiFreelance.services);
+  appState.aiFreelance.engineering = plainObject(appState.aiFreelance.engineering);
+  appState.aiFreelance.engineering.services = plainObject(appState.aiFreelance.engineering.services);
+  appState.aiFreelance.engineering.profile = plainObject(appState.aiFreelance.engineering.profile);
+  return appState.aiFreelance;
+}
+
+function aiServiceState(serviceId) {
+  const state = plainObject(aiFreelanceState().services[serviceId]);
+  return { stages: plainObject(state.stages) };
+}
+
+function aiStageState(serviceId, stageId) {
+  const stage = plainObject(aiServiceState(serviceId).stages[stageId]);
+  return {
+    ...stage,
+    status: STAGE_STATUS.includes(stage.status) ? stage.status : "Not Started",
+    skillsVerified: Array.isArray(stage.skillsVerified) ? stage.skillsVerified : [],
+    assessment: plainObject(stage.assessment)
+  };
+}
+
+function aiStageEvidenceComplete(service, stageId) {
+  const stage = aiStageState(service.id, stageId);
+  const required = AI_STAGE_REQUIRED_FIELDS[stageId] || [];
+  if (!required.every((key) => String(stage[key] || "").trim())) return false;
+  if (stageId === "F0") {
+    const reviewed = new Date(stage.reviewedOn);
+    if (Number.isNaN(reviewed.getTime()) || !/https?:\/\/\S+/i.test(stage.sources)) return false;
+  }
+  if (stageId === "F1" && service.skills.some((skill) => !stage.skillsVerified.includes(skill.id))) return false;
+  if (stageId === "F2") {
+    const method = stage.assessment.method;
+    const ratings = plainObject(stage.assessment.ratings);
+    if (!["Practical assignment", "Scenario with implementation", "Design review with artefacts"].includes(method)) return false;
+    if (PRACTICAL_RUBRIC.some(([key]) => !["L2", "L3"].includes(ratings[key]))) return false;
+  }
+  return true;
+}
+
+function aiStageIsComplete(service, stageId) {
+  return aiStageState(service.id, stageId).status === "Completed" && aiStageEvidenceComplete(service, stageId);
+}
+
+function aiStageOptions(selected) {
+  return stageStatusOptions(selected, false);
+}
+
+function aiProfileDraft(service) {
+  const stage = aiStageState(service.id, "F5");
+  const verifiedIds = new Set(aiStageState(service.id, "F1").skillsVerified);
+  const verifiedSkills = service.skills.filter((skill) => verifiedIds.has(skill.id)).map((skill) => skill.skill);
+  return {
+    headline: stage.headline || `Portfolio-stage ${service.name} | Evidence-led, scoped work`,
+    overview: stage.overview || `I am preparing a focused offer in ${service.name} for ${service.clientTypes}. Potential scope: ${service.description} I confirm requirements, data/IP boundaries, acceptance checks, and delivery assumptions before work starts. Relevant experience: [add only verified experience and clearly label personal simulations].`,
+    keywords: stage.keywords || verifiedSkills.join("; "),
+    experience: stage.experience || "",
+    portfolioPresentation: stage.portfolioPresentation || `Portfolio evidence to prepare: ${service.portfolio}`,
+    serviceDescription: stage.serviceDescription || `Potential offer for ${service.clientTypes}: ${service.description} Proposed deliverables and acceptance checks will be agreed after requirements and inputs are reviewed. [Add only verified evidence; distinguish personal simulations from client work.]`,
+    proposalDraft: stage.proposalDraft || `Hello, I understand the requested outcome is [summarise the client's specific problem and confirm it]. For this ${service.name} project, my relevant demonstrated evidence is [link or accurately labelled personal simulation]. I would first [proposed approach based on the brief], then provide [specific deliverables and acceptance checks]. Estimated timeline: [after confirming data, access, scope, and review cycles]. One clarification: [question that affects the solution or estimate]. If that matches your needs, the next step could be a short written scope and milestone plan.`
+  };
+}
+
+function aiFieldHtml(service, stageId, [key, label, kind, choices]) {
+  const state = aiStageState(service.id, stageId);
+  const draft = stageId === "F5" ? aiProfileDraft(service) : {};
+  const value = state[key] == null ? draft[key] || "" : state[key];
+  const attr = `data-ai-service-id="${escapeHtml(service.id)}" data-ai-stage-id="${stageId}" data-ai-field="${key}"`;
+  if (kind === "select") {
+    return `<label class="freelance-field">${escapeHtml(label)}<select ${attr}>${(choices || []).map((choice) =>
+      `<option value="${escapeHtml(choice)}" ${choice === value ? "selected" : ""}>${escapeHtml(choice || "Select one")}</option>`
+    ).join("")}</select></label>`;
+  }
+  if (kind === "textarea") {
+    return `<label class="freelance-field">${escapeHtml(label)}<textarea ${attr} rows="3">${escapeHtml(value)}</textarea></label>`;
+  }
+  return `<label class="freelance-field">${escapeHtml(label)}<input type="${kind === "date" ? "date" : "text"}" ${attr} value="${escapeHtml(value)}"></label>`;
+}
+
+function renderAIStageForm(service, stageId) {
+  const stage = aiStageState(service.id, stageId);
+  const fields = (AI_STAGE_FIELDS[stageId] || []).map((field) => aiFieldHtml(service, stageId, field)).join("");
+  const guidance = AI_STAGE_GUIDANCE[stageId] ? `<p class="muted ai-stage-guidance">${escapeHtml(AI_STAGE_GUIDANCE[stageId])}</p>` : "";
+  const skillChecks = stageId === "F1" ? `<fieldset class="ai-skill-checks">
+    <legend>Skills I can independently demonstrate (Scaler progress alone does not count)</legend>
+    ${service.skills.map((skill) => `<label class="check-chip"><input type="checkbox" data-ai-service-id="${escapeHtml(service.id)}" data-ai-stage-id="F1" data-ai-field="skillVerified.${escapeHtml(skill.id)}" ${stage.skillsVerified.includes(skill.id) ? "checked" : ""}> ${escapeHtml(skill.id)} — ${escapeHtml(skill.skill)}</label>`).join("")}
+  </fieldset>` : "";
+  const assessment = stageId === "F2" ? `<div class="assessment-panel">
+    <p class="muted">L1: understand and explain. L2: independently apply to a known problem. L3: independently solve an unfamiliar problem and justify decisions. Rate only submitted practical work; L3 needs an implementation or design artefact. MCQs and theory-only answers do not qualify.</p>
+    <label class="freelance-field">Assessment basis<select data-ai-service-id="${escapeHtml(service.id)}" data-ai-stage-id="F2" data-ai-field="assessment.method">
+      ${["", "Practical assignment", "Scenario with implementation", "Design review with artefacts"].map((choice) => `<option value="${escapeHtml(choice)}" ${choice === stage.assessment.method ? "selected" : ""}>${escapeHtml(choice || "Select an evidence-based assessment")}</option>`).join("")}
+    </select></label>
+    <div class="assessment-grid">${PRACTICAL_RUBRIC.map(([key, label]) => `<label class="freelance-field">${escapeHtml(label)}<select data-ai-service-id="${escapeHtml(service.id)}" data-ai-stage-id="F2" data-ai-field="assessment.ratings.${key}">
+      ${["", "L1", "L2", "L3"].map((level) => `<option value="${level}" ${level === plainObject(stage.assessment.ratings)[key] ? "selected" : ""}>${level || "Not assessed"}</option>`).join("")}
+    </select></label>`).join("")}</div>
+    <div class="button-row"><button class="button button-secondary" type="button" data-save-ai-assessment="${escapeHtml(service.id)}">Save assessment snapshot</button></div>
+    ${renderAIServiceAssessmentHistory(stage)}
+  </div>` : "";
+  const copyButtons = stageId === "F5" ? `<div class="button-row">
+    <button class="button button-secondary" type="button" data-copy-ai-profile="${escapeHtml(service.id)}">Copy profile and service draft</button>
+    <button class="button button-secondary" type="button" data-copy-ai-proposal="${escapeHtml(service.id)}">Copy proposal draft</button>
+  </div>` : "";
+  return `${guidance}${fields}${skillChecks}${assessment}${copyButtons}`;
+}
+
+function renderAIServiceAssessmentHistory(stage) {
+  const history = Array.isArray(stage.assessmentHistory) ? stage.assessmentHistory : [];
+  if (!history.length) return `<p class="muted">No practical assessment snapshots recorded.</p>`;
+  return `<div class="assessment-history"><strong>Practical assessment history</strong><ol>${history.map((entry) => `<li>${escapeHtml(entry.assessedOn || "Date not recorded")} · ${escapeHtml(entry.method || "Assessment")}
+    <span>${PRACTICAL_RUBRIC.map(([key]) => `${key}: ${escapeHtml(plainObject(entry.ratings)[key] || "—")}`).join(" · ")}</span>
+    <span>Evidence: ${escapeHtml(entry.practicalEvidence || "not recorded")}</span></li>`).join("")}</ol></div>`;
+}
+
+function aiStageAction(service, stageId) {
+  const actions = {
+    F0: "Review current listings and actual client requirements. Record the check date, source URLs, deliverables, competition, and budgets separately from your own rate estimates.",
+    F1: "Check prerequisites, then demonstrate each mapped skill independently. Scaler attendance or topic completion is a learning signal, not capability evidence.",
+    F2: service.assignment,
+    F3: `Create a demonstrable project for ${service.name}. ${service.portfolio}`,
+    F4: "Write a bounded offer with a target customer, deliverables, exclusions, inputs, timeline, pricing assumptions, and acceptance criteria.",
+    F5: "Review the selected platform's current official instructions, draft a verified-skill profile, and practise screening a real opportunity. Publish or contact no one from this dashboard.",
+    F6: "Practise requirements confirmation, estimation, milestones, testing, updates, handover, revisions, and payment-safety checks before accepting paid work."
+  };
+  return actions[stageId] || "";
+}
+
+function renderAIService(service) {
+  const completedStages = AI_FREELANCE_STAGES.filter(([id]) => aiStageIsComplete(service, id));
+  const next = AI_FREELANCE_STAGES.find(([id]) => !aiStageIsComplete(service, id));
+  const skillProgress = aiStageState(service.id, "F1").skillsVerified.length;
+  const learned = service.skills.filter((skill) => {
+    const item = itemById.get(skill.id);
+    return item && progressFor(skill.id).Status !== "Not Started";
+  });
+  const demonstratedIds = new Set(service.skills.filter((skill) => {
+    const item = itemById.get(skill.id);
+    const progress = item && progressFor(skill.id);
+    return progress && isAtLeastPractised(skill.id) && String(progress["Implementation evidence"] || "").trim()
+      && depthRank(progress["Learning depth"]) >= 3;
+  }).map((skill) => skill.id));
+  const demonstrated = service.skills.filter((skill) => demonstratedIds.has(skill.id));
+  const followup = learned.find((skill) => !demonstratedIds.has(skill.id));
+  const followupItem = followup && itemById.get(followup.id);
+  const stages = AI_FREELANCE_STAGES.map(([id, label]) => {
+    const stage = aiStageState(service.id, id);
+    const evidenceOk = aiStageEvidenceComplete(service, id);
+    const completed = aiStageIsComplete(service, id);
+    const statusText = completed ? "Evidence recorded" : stage.status === "Completed" ? "Evidence incomplete" : stage.status;
+    const openKey = `${service.id}-${id}`;
+    const stageIndex = AI_FREELANCE_STAGES.findIndex(([stageId]) => stageId === id);
+    const previousStage = stageIndex > 0 ? AI_FREELANCE_STAGES[stageIndex - 1][0] : "";
+    const gateNote = !previousStage || aiStageIsComplete(service, previousStage)
+      ? "You control stage progression; completion requires the evidence below."
+      : "Available for preparation. Complete the previous service stage before marking this one complete.";
+    return `<details class="ai-stage" data-ai-stage-open="${escapeHtml(openKey)}" ${openAIStages.has(openKey) ? "open" : ""}>
+      <summary><span><strong>${id} · ${escapeHtml(label)}</strong><small>${escapeHtml(statusText)}</small></span><span class="status-chip${completed ? " is-done" : ""}">${completed ? "Complete" : `${completedStages.length}/7 complete`}</span></summary>
+      <div class="ai-stage-body">
+        <p class="muted">${escapeHtml(gateNote)}</p>
+        ${id === "F2" ? `<div class="assignment-brief"><strong>Practical assignment</strong><p>${escapeHtml(service.assignment)}</p></div>` : ""}
+        <div class="ai-stage-fields">${renderAIStageForm(service, id)}</div>
+        <div class="ai-stage-footer"><label>Status<select data-ai-service-id="${escapeHtml(service.id)}" data-ai-stage-id="${id}" data-ai-field="status">${aiStageOptions(stage.status)}</select></label>
+        <span class="muted">${evidenceOk ? "Evidence fields complete." : "Evidence fields still required before completion."}</span></div>
+      </div>
+    </details>`;
+  }).join("");
+  const nextAction = next
+    ? `<div class="ai-next-action"><strong>Next action · ${next[0]} ${escapeHtml(next[1])}</strong><p>${escapeHtml(aiStageAction(service, next[0]))}</p></div>`
+    : `<div class="ai-next-action is-ready"><strong>All service-specific stages have been manually completed with evidence.</strong><p>Review client fit, scope, and delivery risk for each new engagement. This is a private self-tracker, not a certification.</p></div>`;
+  return `<article class="panel ai-service-card" id="ai-service-${escapeHtml(service.id)}">
+    <div class="ai-service-heading"><div><span class="badge">${escapeHtml(service.category)}</span><h4>${escapeHtml(service.name)}</h4></div>
+    <span class="state-chip ${completedStages.length === AI_FREELANCE_STAGES.length ? "state-demonstrated" : "state-missing"}">${completedStages.length === AI_FREELANCE_STAGES.length ? "Paid-delivery review recorded" : `${next ? `${next[0]} · ${next[1]}` : "Review"} next`}</span></div>
+    <p>${escapeHtml(service.description)}</p>
+    <div class="ai-learning-signal"><strong>Scaler signal:</strong> ${learned.length} mapped topic/skill items have progress recorded; ${demonstrated.length} also have Practised-or-better status, L3 learning depth, and an evidence link. These are self-recorded learning signals, not independent AI-service readiness.
+    ${learned.length ? `<div class="pill-list">${learned.map((skill) => `<span class="pill">${escapeHtml(skill.id)} ${escapeHtml(progressFor(skill.id).Status)} · ${escapeHtml(skill.skill)}</span>`).join("")}</div>` : `<p class="muted">No mapped Scaler progress yet. No action is required until the topic is relevant to your learning path.</p>`}</div>
+    <p class="muted"><strong>Skills verified independently:</strong> ${skillProgress}/${service.skills.length}. Missing skill evidence: ${service.skills.filter((skill) => !aiStageState(service.id, "F1").skillsVerified.includes(skill.id)).map((skill) => escapeHtml(skill.skill)).join("; ") || "none recorded"}.</p>
+    ${followupItem ? `<div class="ai-learning-signal"><strong>Scaler-linked practice suggestion · ${escapeHtml(followup.id)}</strong><p>${escapeHtml(followupItem.practice || followupItem.evidence || followup.skill)}</p><p class="muted">Use this only as a relevant practice prompt. Topic status does not complete a service stage or prove independent delivery.</p></div>` : ""}
+    ${nextAction}
+    <p class="muted"><strong>Potential client fit:</strong> ${escapeHtml(service.clientTypes)}</p>
+    <p class="muted"><strong>Portfolio checklist:</strong> ${escapeHtml(service.portfolio)}</p>
+    <p class="service-caution"><strong>Boundary:</strong> ${escapeHtml(service.cautions)}</p>
+    <div class="ai-stage-list">${stages}</div>
+  </article>`;
+}
+
+function renderEngineeringServices() {
+  const state = aiFreelanceState().engineering.services;
+  $("#engineering-services").innerHTML = freelanceCatalog.engineeringServices.map((service) => {
+    const saved = plainObject(state[service.id]);
+    return `<article class="engineering-service">
+      <div><h4>${escapeHtml(service.name)}</h4><span class="state-chip state-demonstrated">Ready to offer</span></div>
+      <p>${escapeHtml(service.description)}</p>
+      <p class="muted"><strong>Possible deliverables:</strong> ${escapeHtml(service.deliverables)}</p>
+      <label class="freelance-field">Portfolio evidence (sanitised link or description)
+        <input type="text" data-eng-service-id="${escapeHtml(service.id)}" value="${escapeHtml(saved.evidence || "")}" placeholder="Personal example, approved case study, or evidence to prepare">
+      </label>
+    </article>`;
+  }).join("");
+
+  const profile = aiFreelanceState().engineering.profile;
+  const headline = profile.headline || "Senior MATLAB / Simulink / Model-Based Design Engineer | Automation, Testing & Tooling";
+  const overview = profile.overview || "I help engineering teams improve model-based development, simulation, verification and reporting workflows. My offer is scoped to the agreed MATLAB, Simulink, Stateflow, code-generation, MIL/SIL, test-automation or engineering-tool deliverables. I confirm requirements, inputs, acceptance checks and data/IP boundaries before work starts. Portfolio examples are shared only when public or explicitly approved.";
+  const fields = [
+    ["headline", "Profile headline", headline, "text"],
+    ["overview", "Copy-ready profile overview (edit to match verified experience)", overview, "textarea"],
+    ["keywords", "Relevant skills and search terms", profile.keywords || "MATLAB; Simulink; Stateflow; model-based design; code generation; MIL/SIL; test automation; engineering tools", "textarea"],
+    ["portfolio", "Portfolio plan (public, synthetic, or approved evidence only)", profile.portfolio || "", "textarea"]
+  ];
+  $("#engineering-profile").innerHTML = `<div class="profile-preparation"><div class="panel-heading"><div><h4>Engineering profile and acquisition preparation</h4>
+      <p class="muted">Ready-to-offer does not mean every profile is published. Keep evidence and claims accurate; account creation, publication, client contact, and proposals remain manual.</p></div>
+      <button class="button button-secondary" type="button" data-copy-engineering-profile>Copy draft</button></div>
+      <div class="profile-fields">${fields.map(([key, label, value, kind]) => `<label class="freelance-field">${escapeHtml(label)}${kind === "textarea"
+        ? `<textarea data-eng-profile-field="${key}" rows="3">${escapeHtml(value)}</textarea>`
+        : `<input type="text" data-eng-profile-field="${key}" value="${escapeHtml(value)}">`}</label>`).join("")}</div>
+      <p class="muted">Acquisition: start with warm referrals and engineering-services partners; evaluate project fit, client credibility, scope, data rights, effort, and acceptance criteria before responding.</p>
+    </div>`;
+}
+
+function renderFreelancePlatforms() {
+  $("#freelance-platforms").innerHTML = `<p class="muted">Platform steps change; open the current official guidance and review date before changing an account. Market links are starting points only. The dashboard does not scrape listings or submit proposals.</p>
+    <div class="platform-links">${freelanceCatalog.platforms.map((platform) => `<div class="platform-link"><strong>${escapeHtml(platform.name)}</strong>
+      <a href="${escapeHtml(platform.marketUrl)}" target="_blank" rel="noopener noreferrer">Browse opportunities</a>
+      <a href="${escapeHtml(platform.profileUrl)}" target="_blank" rel="noopener noreferrer">Profile or onboarding</a></div>`).join("")}</div>
+    <p class="muted">Official profile guidance last checked ${escapeHtml(freelanceCatalog.lastReviewed)} for Upwork, Fiverr, and Contra. For other sites, verify the current official onboarding flow yourself before creating or publishing a profile.</p>`;
+}
+
+function renderAIFreelanceServices() {
+  openAIStages.clear();
+  $$(".ai-stage[open][data-ai-stage-open]").forEach((stage) => openAIStages.add(stage.dataset.aiStageOpen));
+  const groups = [];
+  freelanceCatalog.aiServices.forEach((service) => {
+    let group = groups.find((entry) => entry.name === service.category);
+    if (!group) {
+      group = { name: service.category, services: [] };
+      groups.push(group);
+    }
+    group.services.push(service);
+  });
+  $("#ai-freelance-services").innerHTML = groups.map((group) => `<section class="ai-service-group">
+    <h3>${escapeHtml(group.name)}</h3>
+    ${group.services.map(renderAIService).join("")}
+  </section>`).join("");
+}
+
+function renderLegacyFreelanceStages() {
   const gates = roadmap.gates.map((gate) => `
     <label class="gate-check">
       <input type="checkbox" data-gate-id="${escapeHtml(gate.id)}" ${appState.gates[gate.id] ? "checked" : ""}>
@@ -910,6 +1261,114 @@ function renderFreelance() {
     ${stageCards}`;
 }
 
+function renderFreelance() {
+  if (!freelanceCatalog) return;
+  renderEngineeringServices();
+  renderFreelancePlatforms();
+  renderAIFreelanceServices();
+  renderLegacyFreelanceStages();
+}
+
+function updateAIServiceField(serviceId, stageId, field, value) {
+  if (!freelanceCatalog.aiServices.some((service) => service.id === serviceId)) return false;
+  const all = aiFreelanceState();
+  const service = plainObject(all.services[serviceId]);
+  const stage = plainObject(plainObject(service.stages)[stageId]);
+  if (field.startsWith("skillVerified.")) {
+    const skillId = field.slice("skillVerified.".length);
+    const serviceDefinition = freelanceCatalog.aiServices.find((entry) => entry.id === serviceId);
+    if (!serviceDefinition.skills.some((skill) => skill.id === skillId)) return false;
+    const verified = new Set(Array.isArray(stage.skillsVerified) ? stage.skillsVerified : []);
+    if (value) verified.add(skillId);
+    else verified.delete(skillId);
+    stage.skillsVerified = [...verified];
+  } else if (field.startsWith("assessment.ratings.")) {
+    const key = field.slice("assessment.ratings.".length);
+    if (!PRACTICAL_RUBRIC.some(([ratingKey]) => ratingKey === key)) return false;
+    const assessment = plainObject(stage.assessment);
+    const practicalEvidence = String(stage.practicalEvidence || "").trim();
+    if (value === "L3" && !practicalEvidence) {
+      showMessage("L3 needs evidence from an implementation or design artefact. Add the practical evidence first.", true);
+      return false;
+    }
+    assessment.ratings = { ...plainObject(assessment.ratings), [key]: value };
+    stage.assessment = assessment;
+  } else if (field === "assessment.method") {
+    if (!["", "Practical assignment", "Scenario with implementation", "Design review with artefacts"].includes(value)) return false;
+    stage.assessment = { ...plainObject(stage.assessment), method: value };
+  } else if (field === "status") {
+    if (!STAGE_STATUS.includes(value)) return false;
+    if (value === "Completed") {
+      const index = AI_FREELANCE_STAGES.findIndex(([id]) => id === stageId);
+      const previous = index > 0 ? AI_FREELANCE_STAGES[index - 1][0] : "";
+      if (previous && !aiStageIsComplete(freelanceCatalog.aiServices.find((entry) => entry.id === serviceId), previous)) {
+        showMessage(`Complete ${previous} for this service before marking ${stageId} complete. Stages are never unlocked automatically.`, true);
+        return false;
+      }
+      const serviceDefinition = freelanceCatalog.aiServices.find((entry) => entry.id === serviceId);
+      if (!aiStageEvidenceComplete({ ...serviceDefinition }, stageId)) {
+        showMessage(`${stageId} cannot be completed yet. Fill its evidence fields; practical assessment also requires evidence-based L2+ ratings.`, true);
+        return false;
+      }
+    }
+    stage.status = value;
+  } else if ((AI_STAGE_REQUIRED_FIELDS[stageId] || []).includes(field)) {
+    stage[field] = value;
+  } else {
+    return false;
+  }
+  service.stages = { ...plainObject(service.stages), [stageId]: stage };
+  all.services[serviceId] = service;
+  writeSavedState();
+  return true;
+}
+
+function updateEngineeringService(serviceId, evidence) {
+  const service = freelanceCatalog.engineeringServices.find((entry) => entry.id === serviceId);
+  if (!service) return false;
+  const all = aiFreelanceState();
+  all.engineering.services[serviceId] = { ...plainObject(all.engineering.services[serviceId]), evidence };
+  writeSavedState();
+  return true;
+}
+
+function updateEngineeringProfile(field, value) {
+  if (!["headline", "overview", "keywords", "portfolio"].includes(field)) return false;
+  const all = aiFreelanceState();
+  all.engineering.profile[field] = value;
+  writeSavedState();
+  return true;
+}
+
+function saveAIPracticalAssessment(serviceId) {
+  const service = freelanceCatalog.aiServices.find((entry) => entry.id === serviceId);
+  if (!service) return;
+  const stage = aiStageState(serviceId, "F2");
+  const ratings = plainObject(stage.assessment.ratings);
+  if (!stage.assessment.method || !String(stage.practicalEvidence || "").trim()
+    || PRACTICAL_RUBRIC.some(([key]) => !["L1", "L2", "L3"].includes(ratings[key]))) {
+    showMessage("Record an evidence-based assessment method, practical evidence, and a rating for each skill before saving a snapshot.", true);
+    return;
+  }
+  stage.assessmentHistory = [
+    ...(Array.isArray(stage.assessmentHistory) ? stage.assessmentHistory : []),
+    {
+      assessedOn: new Date().toISOString().slice(0, 10),
+      method: stage.assessment.method,
+      ratings: { ...ratings },
+      assignmentNotes: String(stage.assignmentNotes || ""),
+      practicalEvidence: String(stage.practicalEvidence || "")
+    }
+  ];
+  const all = aiFreelanceState();
+  const saved = plainObject(all.services[serviceId]);
+  saved.stages = { ...plainObject(saved.stages), F2: stage };
+  all.services[serviceId] = saved;
+  writeSavedState();
+  renderFreelance();
+  showMessage(`Practical assessment snapshot saved for ${service.name}.`);
+}
+
 function setItemField(id, field, value) {
   if (!itemById.has(id)) return;
   const current = progressFor(id);
@@ -917,6 +1376,7 @@ function setItemField(id, field, value) {
   appState.items[id] = current;
   writeSavedState();
   updateDashboard();
+  if (freelanceCatalog && ["Status", "Learning depth", "Implementation evidence"].includes(field)) renderFreelance();
 }
 
 function reminderRoles() {
@@ -979,6 +1439,7 @@ function buildBackup() {
     adrs: appState.adrs,
     projects: appState.projects,
     market: appState.market,
+    aiFreelance: appState.aiFreelance || {},
     preferences: appState.preferences
   };
 }
@@ -1387,13 +1848,19 @@ function careerStateFrom(source) {
     exercises: { ...plainObject(data.exercises) },
     adrs: normalizeAdrs(data.adrs),
     projects: normalizeAdrs(data.projects),
-    market: { ...plainObject(data.market) }
+    market: { ...plainObject(data.market) },
+    aiFreelance: { ...plainObject(data.aiFreelance) }
   };
 }
 
 function hasLocalProgress() {
+  const hasSavedValue = (value) => {
+    if (Array.isArray(value)) return value.some(hasSavedValue);
+    if (value && typeof value === "object") return Object.values(value).some(hasSavedValue);
+    return Boolean(value) && value !== "Not Started";
+  };
   return Object.keys(appState.items).length > 0 || Object.keys(appState.perspectives).length > 0 || appState.adrs.length > 0 || appState.projects.length > 0
-    || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0;
+    || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0 || hasSavedValue(appState.aiFreelance);
 }
 
 function depthRank(depth) {
@@ -2218,6 +2685,12 @@ function bindCareerEvents() {
     if (event.target.open) openDetails.add(key);
     else openDetails.delete(key);
   }, true);
+  document.addEventListener("toggle", (event) => {
+    const key = event.target && event.target.dataset ? event.target.dataset.aiStageOpen : "";
+    if (!key) return;
+    if (event.target.open) openAIStages.add(key);
+    else openAIStages.delete(key);
+  }, true);
   document.addEventListener("click", (event) => {
     const goto = event.target.closest("[data-goto-topic]");
     if (goto) {
@@ -2421,6 +2894,70 @@ function bindEvents() {
       writeSavedState();
     }
   });
+  const aiFreelance = $("#ai-freelance-services");
+  aiFreelance.addEventListener("click", (event) => {
+    const target = event.target.closest("button");
+    if (!target) return;
+    if (target.dataset.saveAiAssessment) {
+      saveAIPracticalAssessment(target.dataset.saveAiAssessment);
+      return;
+    }
+    if (target.dataset.copyAiProfile) {
+      const service = freelanceCatalog.aiServices.find((entry) => entry.id === target.dataset.copyAiProfile);
+      const profile = aiProfileDraft(service);
+      copyText([profile.headline, profile.overview, profile.keywords, profile.experience, profile.portfolioPresentation, profile.serviceDescription]
+        .filter((part) => String(part || "").trim()).join("\n\n"), `Draft for ${service.name} copied. Verify every claim before publishing.`);
+      return;
+    }
+    if (target.dataset.copyAiProposal) {
+      const service = freelanceCatalog.aiServices.find((entry) => entry.id === target.dataset.copyAiProposal);
+      const proposal = aiProfileDraft(service).proposalDraft;
+      copyText(proposal, `Proposal draft for ${service.name} copied. Review and personalise it before any manual submission.`);
+    }
+  });
+  aiFreelance.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target.dataset.aiServiceId && target.dataset.aiStageId && target.dataset.aiField
+      && ["INPUT", "TEXTAREA"].includes(target.tagName)) {
+      updateAIServiceField(target.dataset.aiServiceId, target.dataset.aiStageId, target.dataset.aiField, target.value);
+    }
+  });
+  aiFreelance.addEventListener("change", (event) => {
+    const target = event.target;
+    if (target.dataset.aiServiceId && target.dataset.aiStageId && target.dataset.aiField) {
+      const value = target.type === "checkbox" ? target.checked : target.value;
+      if (!updateAIServiceField(target.dataset.aiServiceId, target.dataset.aiStageId, target.dataset.aiField, value)) {
+        renderFreelance();
+        return;
+      }
+      if (["INPUT", "TEXTAREA"].includes(target.tagName) && target.type !== "checkbox") {
+        const service = freelanceCatalog.aiServices.find((entry) => entry.id === target.dataset.aiServiceId);
+        const evidenceStatus = target.closest(".ai-stage").querySelector(".ai-stage-footer .muted");
+        evidenceStatus.textContent = aiStageEvidenceComplete(service, target.dataset.aiStageId)
+          ? "Evidence fields complete."
+          : "Evidence fields still required before completion.";
+        return;
+      }
+      renderFreelance();
+    }
+  });
+  const engineeringServices = $("#engineering-services");
+  engineeringServices.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target.dataset.engServiceId) updateEngineeringService(target.dataset.engServiceId, target.value);
+  });
+  const engineeringProfile = $("#engineering-profile");
+  engineeringProfile.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target.dataset.engProfileField) updateEngineeringProfile(target.dataset.engProfileField, target.value);
+  });
+  engineeringProfile.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-copy-engineering-profile]")) return;
+    const profile = aiFreelanceState().engineering.profile;
+    const headline = profile.headline || "Senior MATLAB / Simulink / Model-Based Design Engineer | Automation, Testing & Tooling";
+    const overview = profile.overview || "I help engineering teams improve model-based development, simulation, verification and reporting workflows. My offer is scoped to the agreed MATLAB, Simulink, Stateflow, code-generation, MIL/SIL, test-automation or engineering-tool deliverables. I confirm requirements, inputs, acceptance checks and data/IP boundaries before work starts. Portfolio examples are shared only when public or explicitly approved.";
+    copyText([headline, overview, profile.keywords || "MATLAB; Simulink; Stateflow; model-based design; code generation; MIL/SIL; test automation; engineering tools"].join("\n\n"), "Engineering profile draft copied. Verify every claim before publishing.");
+  });
   $("#drive-save").addEventListener("click", () => saveToDrive(true));
   $("#drive-quick-save").addEventListener("click", () => saveToDrive(true));
   $("#drive-load").addEventListener("click", loadFromDrive);
@@ -2452,7 +2989,7 @@ function bindEvents() {
     event.target.value = "";
   });
   $("#clear-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, your projects, freelance stages and readiness gates saved in this browser? Download a backup first if you might need it.")) return;
+    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, projects, engineering freelance evidence, AI service readiness, broad freelance stages and gates saved in this browser? Download a backup first if you might need it.")) return;
     appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
     writeSavedState();
     renderAll();
@@ -2496,9 +3033,18 @@ async function loadPerspectives() {
 async function startApp() {
   try {
     const perspectivesLoaded = loadPerspectives();
-    const response = await fetch("./roadmap.json");
+    const [response, freelanceResponse] = await Promise.all([
+      fetch("./roadmap.json"),
+      fetch("./freelance-services.json")
+    ]);
     if (!response.ok) throw new Error(`Could not load roadmap data (HTTP ${response.status}).`);
+    if (!freelanceResponse.ok) throw new Error(`Could not load AI freelance service data (HTTP ${freelanceResponse.status}).`);
     roadmap = await response.json();
+    freelanceCatalog = await freelanceResponse.json();
+    if (!freelanceCatalog || !Array.isArray(freelanceCatalog.engineeringServices)
+      || !Array.isArray(freelanceCatalog.aiServices) || !Array.isArray(freelanceCatalog.platforms)) {
+      throw new Error("AI freelance service data is not in a supported format.");
+    }
     buildItems();
     await perspectivesLoaded;
     readSavedState();

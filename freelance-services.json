@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "lastReviewed": "2026-12-27",
+  "engineeringServices": [
+    {
+      "id": "matlab-automation",
+      "name": "MATLAB scripting and automation",
+      "description": "Automate engineering analyses, reports, and repeatable data-processing tasks.",
+      "deliverables": "Reviewed scripts, reproducible outputs, usage notes, and tests where appropriate."
+    },
+    {
+      "id": "simulink-development",
+      "name": "Simulink model development and debugging",
+      "description": "Develop, review, and troubleshoot simulation models against agreed requirements.",
+      "deliverables": "Model changes, simulation results, issue log, and verification notes."
+    },
+    {
+      "id": "stateflow-troubleshooting",
+      "name": "Stateflow modelling and troubleshooting",
+      "description": "Model state-machine behaviour and diagnose transition, guard, and action issues.",
+      "deliverables": "Stateflow model updates, transition coverage, and test evidence."
+    },
+    {
+      "id": "code-generation",
+      "name": "Model-based code generation support",
+      "description": "Support code-generation configuration, integration, and generated-code review.",
+      "deliverables": "Configuration recommendations, reproducible build notes, and review findings."
+    },
+    {
+      "id": "mil-sil-testing",
+      "name": "MIL/SIL testing",
+      "description": "Plan and execute model- and software-in-the-loop verification.",
+      "deliverables": "Test cases, execution results, traceability, and defect summaries."
+    },
+    {
+      "id": "test-automation",
+      "name": "Test automation",
+      "description": "Build repeatable engineering test workflows and result-processing tools.",
+      "deliverables": "Automation scripts, test reports, and maintenance guidance."
+    },
+    {
+      "id": "engineering-tools",
+      "name": "Engineering tool development",
+      "description": "Create small MATLAB or Python utilities for engineering and verification teams.",
+      "deliverables": "Source, usage instructions, input validation, and verification evidence."
+    },
+    {
+      "id": "engineering-documentation",
+      "name": "Engineering documentation and reporting automation",
+      "description": "Automate technical reports, traceability views, and engineering documentation.",
+      "deliverables": "Document templates, generation workflow, and sample output using approved or synthetic data."
+    }
+  ],
+  "aiServices": [
+    {
+      "id": "data-cleaning-eda",
+      "category": "Data analytics and machine learning",
+      "name": "Data cleaning, EDA, and visualisation",
+      "description": "Produce a reproducible data-quality and exploratory-analysis report for a defined business question.",
+      "skills": [
+        { "id": "S035", "skill": "Vectorised data preparation with NumPy and pandas" },
+        { "id": "S036", "skill": "Joins, aggregation, and missing-value handling" },
+        { "id": "S037", "skill": "Exploratory analysis, data quality, and findings" },
+        { "id": "S038", "skill": "Decision-focused visualisation" },
+        { "id": "A026", "skill": "SQL and relational data modelling" },
+        { "id": "A027", "skill": "Automated data validation" }
+      ],
+      "assignment": "A client supplies a licensed or synthetic vehicle-operations CSV and asks why monthly energy use varies. Validate the schema and units, document missingness and outliers, choose defensible comparisons, create a concise report with reproducible charts, and list limitations. Deliver a notebook or script, validation checks, and a one-page findings summary.",
+      "portfolio": "Public or synthetic dataset; reproducible notebook/script; data dictionary; validation tests; readable charts; problem/solution write-up; clearly label as a personal simulation.",
+      "clientTypes": "Engineering, manufacturing, and operations teams with approved tabular data.",
+      "cautions": "Confirm data rights, units, and decision context before analysis. Do not imply causal findings from descriptive analysis."
+    },
+    {
+      "id": "predictive-ml",
+      "category": "Data analytics and machine learning",
+      "name": "Bounded regression and classification prototypes",
+      "description": "Build and evaluate a small baseline model for a client-approved, non-safety-critical use case.",
+      "skills": [
+        { "id": "S040", "skill": "Regression pipelines and model evaluation" },
+        { "id": "S041", "skill": "Classification fundamentals" },
+        { "id": "S042", "skill": "Classification metrics and threshold reasoning" },
+        { "id": "S044", "skill": "Interpretable tree models" },
+        { "id": "S045", "skill": "Model comparison and tuning" },
+        { "id": "A029", "skill": "Reproducible training/inference pipelines" },
+        { "id": "A030", "skill": "Leakage-resistant validation" },
+        { "id": "A031", "skill": "Business metric and threshold mapping" },
+        { "id": "A033", "skill": "Model-selection trade-offs" }
+      ],
+      "assignment": "A client requests an early-warning prototype using an approved, labelled maintenance dataset. Establish a simple baseline, define a leakage-safe split, compare one alternative model, select metrics from the cost of false alarms and missed events, inspect errors, and provide a reproducible report. State explicitly that this is not a production or safety decision system.",
+      "portfolio": "Reproducible pipeline; data split rationale; baseline comparison; error analysis; model card; documented limitations; personal simulation/client-project distinction.",
+      "clientTypes": "Engineering and manufacturing teams with approved historical data and a domain reviewer.",
+      "cautions": "Do not deploy or advise on safety, medical, credit, or other high-impact decisions from a portfolio prototype."
+    },
+    {
+      "id": "prompt-evaluation",
+      "category": "Generative AI",
+      "name": "Prompt solutions and evaluation",
+      "description": "Design a bounded prompt workflow with measurable acceptance checks and a regression test set.",
+      "skills": [
+        { "id": "S001", "skill": "LLM capabilities, limits, and model selection" },
+        { "id": "S002", "skill": "Prompt design and structured outputs" },
+        { "id": "S003", "skill": "Reliability and evaluation" },
+        { "id": "S019", "skill": "Prompt versioning and change control" },
+        { "id": "A003", "skill": "Schema-validated structured output" },
+        { "id": "A004", "skill": "Golden datasets and evaluation-driven development" }
+      ],
+      "assignment": "A small engineering team wants to turn synthetic issue descriptions into structured triage drafts. Define allowed inputs and output schema, create a representative test set, measure schema validity and error categories, revise the prompt, and compare versions. Include a human review step; do not use real confidential issue reports.",
+      "portfolio": "Versioned prompts; synthetic test set; evaluation rubric and results; failure examples; safe-use instructions; demo labelled as a portfolio simulation.",
+      "clientTypes": "Teams exploring low-risk text drafting with human review.",
+      "cautions": "Do not promise factual correctness from prompts alone. Keep client data out of unapproved model services."
+    },
+    {
+      "id": "rag-document-qa",
+      "category": "Generative AI",
+      "name": "Document question answering and RAG",
+      "description": "Build and evaluate a cited question-answering workflow over approved public or client-authorised documents.",
+      "skills": [
+        { "id": "S005", "skill": "RAG problem framing" },
+        { "id": "S006", "skill": "Citation verification and source quality" },
+        { "id": "S061", "skill": "Transformer and tokenisation fundamentals" },
+        { "id": "S072", "skill": "Prompt-injection awareness and guardrails" },
+        { "id": "S073", "skill": "Embeddings, retrieval, and RAG evaluation" },
+        { "id": "A006", "skill": "Corpus and access problem framing" },
+        { "id": "A007", "skill": "Grounding and citation traceability" },
+        { "id": "A059", "skill": "LLM threat modelling" },
+        { "id": "A061", "skill": "Document ingestion and chunking" },
+        { "id": "A062", "skill": "Hybrid retrieval and reranking" },
+        { "id": "A064", "skill": "Permission-aware retrieval" },
+        { "id": "A065", "skill": "RAG evaluation" }
+      ],
+      "assignment": "A client asks for answers from a small approved procedure library. Build ingestion and retrieval, return citations, refuse unsupported questions, and test at least 20 representative questions including stale, missing, and adversarial content. Report retrieval and answer failures separately. Use public or synthetic documents for a portfolio version.",
+      "portfolio": "Public/synthetic corpus; architecture diagram; retrieval and answer evaluation; citation checks; threat model; demo; explicit simulation/client distinction.",
+      "clientTypes": "Documentation-heavy teams with an authorised document owner and clear access rules.",
+      "cautions": "Never index employer or client documents without written permission and an approved environment. A demo is not a secure enterprise search product."
+    },
+    {
+      "id": "ai-workflow-chatbot",
+      "category": "Generative AI",
+      "name": "AI workflow automation and FAQ chatbots",
+      "description": "Automate a low-risk, repetitive workflow with an LLM step, bounded permissions, and a clear human fallback.",
+      "skills": [
+        { "id": "S007", "skill": "Chatbot flows, testing, and escalation" },
+        { "id": "S010", "skill": "Workflow design and error handling" },
+        { "id": "S011", "skill": "n8n workflow implementation" },
+        { "id": "S012", "skill": "Automation-platform trade-offs" },
+        { "id": "S019", "skill": "Prompt versioning" },
+        { "id": "S020", "skill": "AI system evaluation and observability" },
+        { "id": "A008", "skill": "Conversational trust and fallback design" },
+        { "id": "A009", "skill": "Workflow-versus-agent decision making" },
+        { "id": "A011", "skill": "Webhooks, idempotency, and secrets" }
+      ],
+      "assignment": "A small business asks to classify incoming synthetic support requests and draft a response for staff approval. Map inputs, decisions, retries, duplicate handling, failure paths, and human approval. Demonstrate that failures do not send an unreviewed response or duplicate an action.",
+      "portfolio": "Workflow diagram and demo; synthetic test cases; error-path evidence; privacy/security notes; time/effort assumptions; simulation label.",
+      "clientTypes": "Small teams with repetitive, low-risk workflows and an owner who can approve each external action.",
+      "cautions": "Keep early automations read-only or human-approved. Do not connect production accounts or send messages automatically."
+    },
+    {
+      "id": "agentic-workflow",
+      "category": "Agentic AI",
+      "name": "Bounded tool-using agent workflows",
+      "description": "Design a limited agent workflow with read-only tools by default, explicit approvals, and independently checked outcomes.",
+      "skills": [
+        { "id": "S013", "skill": "Agent suitability and autonomy boundaries" },
+        { "id": "S014", "skill": "Tool contracts and MCP fundamentals" },
+        { "id": "S074", "skill": "Agent state, graphs, and workflow execution" },
+        { "id": "S075", "skill": "Memory and retention controls" },
+        { "id": "A012", "skill": "Autonomy-level and risk assignment" },
+        { "id": "A013", "skill": "Tool schema and permission design" },
+        { "id": "A067", "skill": "Durable execution" },
+        { "id": "A068", "skill": "Human approval design" },
+        { "id": "A069", "skill": "Retries and execution verification" },
+        { "id": "A071", "skill": "Agent identity and least privilege" },
+        { "id": "A073", "skill": "Agentic security controls" }
+      ],
+      "assignment": "A client wants to triage synthetic test failures and draft tickets. Build a deterministic workflow first, then justify any agent step. Expose only sandboxed read tools, require approval before writes, enforce bounded retries, verify post-conditions, and log each decision. Test denied actions and interrupted runs.",
+      "portfolio": "Threat model; tool contracts; approval flow; test logs for denied and failed actions; restart/retry evidence; demo using synthetic data.",
+      "clientTypes": "Teams with a bounded workflow, a technical owner, and a sandbox for evaluation.",
+      "cautions": "Do not connect an autonomous agent to client systems or credentials without explicit security approval and demonstrated controls."
+    },
+    {
+      "id": "ml-deployment-monitoring",
+      "category": "Advanced AI services",
+      "name": "ML deployment and monitoring",
+      "description": "Package a validated model, expose a bounded API or batch job, and demonstrate monitoring and rollback in a sandbox.",
+      "skills": [
+        { "id": "S062", "skill": "ML lifecycle and retraining planning" },
+        { "id": "S063", "skill": "CI/CD for ML" },
+        { "id": "S065", "skill": "Model packaging and serving" },
+        { "id": "S066", "skill": "Experiment tracking and monitoring" },
+        { "id": "S068", "skill": "ML system design" },
+        { "id": "S071", "skill": "Scalability and cost reasoning" },
+        { "id": "A041", "skill": "Lifecycle traceability" },
+        { "id": "A043", "skill": "Docker and CI" },
+        { "id": "A046", "skill": "Serving pattern selection" },
+        { "id": "A047", "skill": "Safe deployment and rollback" },
+        { "id": "A048", "skill": "Drift detection" },
+        { "id": "A049", "skill": "Observability" }
+      ],
+      "assignment": "A client has a validated, non-critical model in a notebook and requests a sandbox deployment plan. Package the model behind a versioned API or batch interface, add input checks and tests, log model/version metadata, define latency and cost assumptions, trigger a synthetic drift alert, and demonstrate rollback.",
+      "portfolio": "Reproducible container or batch job; API contract; CI tests; monitoring plan/demo; cost assumptions; teardown notes; simulation label.",
+      "clientTypes": "Teams with a model owner, approved runtime, and a non-production environment.",
+      "cautions": "A portfolio deployment is not production operations experience. Confirm cloud budget, security ownership, support, and rollback responsibility."
+    },
+    {
+      "id": "ai-evaluation-governance",
+      "category": "Advanced AI services",
+      "name": "AI evaluation, risk, and governance support",
+      "description": "Help a team define evaluation criteria, risks, review evidence, and release recommendations within a clearly bounded advisory scope.",
+      "skills": [
+        { "id": "S003", "skill": "AI reliability and evaluation" },
+        { "id": "S072", "skill": "LLM security fundamentals" },
+        { "id": "S080", "skill": "LLMOps and release evaluation gates" },
+        { "id": "A004", "skill": "Golden datasets and evaluation-driven development" },
+        { "id": "A059", "skill": "LLM threat modelling" },
+        { "id": "A060", "skill": "Layered guardrails" },
+        { "id": "A083", "skill": "Evaluation-gated release pipelines" },
+        { "id": "A084", "skill": "AI governance frameworks" },
+        { "id": "A086", "skill": "Incident response and SLOs" }
+      ],
+      "assignment": "A client asks whether a low-impact document assistant is ready for a limited pilot. Define representative evaluation cases, quality and stop thresholds, data/security risks, human oversight, incident ownership, and evidence gaps. Review results and write a go/no-go recommendation with assumptions; do not provide legal certification.",
+      "portfolio": "Evaluation plan and results; risk register; release scorecard; incident/rollback checklist; sources and assumptions; clear advisory-scope boundary.",
+      "clientTypes": "AI product teams with a domain, security, and compliance owner available for review.",
+      "cautions": "Do not represent this work as legal advice, formal certification, or independent compliance approval."
+    },
+    {
+      "id": "ai-solution-architecture",
+      "category": "Advanced AI services",
+      "name": "AI solution architecture and integration",
+      "description": "Prepare a bounded architecture assessment or design package based on verified requirements, constraints, and demonstrated experience.",
+      "skills": [
+        { "id": "S020", "skill": "AI system design and observability" },
+        { "id": "S068", "skill": "End-to-end AI/ML system design" },
+        { "id": "S071", "skill": "Scalability and cost analysis" },
+        { "id": "S080", "skill": "LLMOps, governance, and release controls" },
+        { "id": "A017", "skill": "Measurable AI non-functional requirements" },
+        { "id": "A045", "skill": "Data architecture selection" },
+        { "id": "A052", "skill": "System design documents and ADRs" },
+        { "id": "A053", "skill": "Business case and ROI assumptions" },
+        { "id": "A057", "skill": "AI cost modelling" },
+        { "id": "A084", "skill": "AI governance framework awareness" },
+        { "id": "X001", "skill": "Requirements and problem framing" },
+        { "id": "X002", "skill": "Architecture diagrams" },
+        { "id": "X003", "skill": "Architecture decision records" }
+      ],
+      "assignment": "A client asks for an initial architecture recommendation for an AI-assisted engineering knowledge workflow. Interview a synthetic stakeholder, document goals and constraints, compare retrieval, workflow, and model options, draw a context/container view, estimate effort using explicit assumptions, and list security, operational, and acceptance questions for client validation.",
+      "portfolio": "Architecture brief; context/container diagram; options and ADR; NFRs; cost/effort assumptions; risk and open-question list; simulation label.",
+      "clientTypes": "Teams seeking a discovery or design review with access to a qualified technical and domain owner.",
+      "cautions": "Do not claim enterprise approval, production architecture ownership, or regulated-domain authority from a personal simulation."
+    }
+  ],
+  "platforms": [
+    {
+      "name": "Upwork",
+      "marketUrl": "https://www.upwork.com/nx/search/jobs/",
+      "profileUrl": "https://support.upwork.com/hc/en-us/articles/360016252373-How-to-build-your-freelancer-profile-the-essentials"
+    },
+    {
+      "name": "Fiverr",
+      "marketUrl": "https://www.fiverr.com/",
+      "profileUrl": "https://help.fiverr.com/hc/en-us/articles/360010558598-Creating-editing-your-freelancer-profile"
+    },
+    {
+      "name": "Freelancer.com",
+      "marketUrl": "https://www.freelancer.com/search/projects",
+      "profileUrl": "https://www.freelancer.com/"
+    },
+    {
+      "name": "Toptal",
+      "marketUrl": "https://www.toptal.com/",
+      "profileUrl": "https://www.toptal.com/talent/apply"
+    },
+    {
+      "name": "Contra",
+      "marketUrl": "https://contra.com/",
+      "profileUrl": "https://help.contra.com/en/articles/9322381-onboarding-and-completing-your-profile"
+    },
+    {
+      "name": "Professional communities",
+      "marketUrl": "https://www.linkedin.com/jobs/",
+      "profileUrl": "https://www.linkedin.com/"
+    }
+  ]
+}

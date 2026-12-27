@@ -35,9 +35,19 @@ The **Career readiness** tab shows two independent tracks (AI Solution Architect
 - An **Architecture Decision Record** portfolio (copyable as Markdown).
 - **Market relevance validation** per track. The app never fetches job data; it shows "Not validated", "Limited sample" or "Stale" unless you record when and how many job descriptions you checked.
 
+## Freelance readiness
+
+The existing **Freelance path** now keeps two tracks separate:
+
+- **Existing engineering services** remain ready to offer and are not gated by Scaler or AI milestones. Each service has its own portfolio-evidence field, plus an editable engineering profile draft.
+- **AI services** are potential offers, not current skill claims. Each service has its own F0-F6 stages: dated market validation, skill verification, practical delivery, portfolio, service definition, profile/acquisition, and paid delivery. Completing a stage requires its evidence fields and the previous stage to be manually completed; no stage is unlocked or completed by Scaler progress.
+- Scaler topics mapped to a service are shown as learning signals. Independent skill evidence and practical L1-L3 assessments are recorded separately. L3 requires practical implementation or design artefacts; theory-only answers do not qualify.
+- Market research is recorded manually with dates and source URLs. Published project budgets and estimated rates have separate fields. The app does not scrape marketplaces, invent rates, submit proposals, contact clients, publish profiles, or accept work. Platform guidance links are provided for the user to review before acting.
+- Use public, synthetic, or explicitly authorised data only. Keep private client, employer, credential, payment, and contract information out of portfolio evidence and backups.
+
 ## Data compatibility and rollback
 
-- Existing topic IDs, statuses, evidence, gates, stages and preferences are untouched. New data lives in optional fields (`perspectives`, `exercises`, `adrs`, `market`, `projects`) in the same local-storage record, JSON backup and Drive file.
+- Existing topic IDs, statuses, evidence, gates, broad freelance stages and preferences are untouched. New career and freelance data lives in optional fields (including `perspectives`, `exercises`, `adrs`, `market`, `projects`, and `aiFreelance`) in the same local-storage record, JSON backup and Drive file. The existing local-storage keys are unchanged.
 - Backups are now `version: 2`; version 1 backups still restore. Older app versions can read version 2 backups but ignore, and on their next save drop, the new fields.
 - Rollback: download a JSON backup first, then redeploy the previous commit. Restoring that backup in a later version brings the new data back.
 
