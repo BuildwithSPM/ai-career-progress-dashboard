@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-28",
+  "note": "Level structure from the master prompt (Part H). Project-to-level assignments are a planning suggestion; you can change them in this file. A level is not reached by owning a project. Each deliverable needs evidence you can show (repository, dated design document, evaluation results, demo). The app shows evidence as recorded text only; it does not verify it.",
+  "levels": [
+    {
+      "id": "L1", "name": "Foundations and problem solving",
+      "objective": "Show that you understand AI/ML fundamentals and apply them to a real problem.",
+      "demonstrates": ["Regression or classification with a documented baseline", "Error analysis and model limitations", "When AI is unnecessary"],
+      "deliverables": ["Problem statement", "Dataset description", "EDA", "Preprocessing", "Model choice rationale", "Evaluation metrics and results", "Limitations", "README"],
+      "projects": [
+        { "id": "co2", "title": "Vehicle CO2 Emissions Prediction (continuous project, stages 1 to 4)", "roles": "ASA, APM", "note": "Use the early stages of this project for L1." }
+      ]
+    },
+    {
+      "id": "L2", "name": "End-to-end AI application",
+      "objective": "Build and explain a working AI application from data to a simple interface or API.",
+      "demonstrates": ["Data pipeline and model serving", "API or interface", "Basic tests and error handling", "Deployment demonstration"],
+      "deliverables": ["Business problem and users", "Requirements", "Data pipeline", "Model selection", "Architecture diagram", "API or interface", "Evaluation", "Error handling and basic tests", "Deployment demo", "Technical documentation"],
+      "projects": [
+        { "id": "P004", "title": "Enterprise ML Lifecycle Use Case", "roles": "ASA, AIE", "note": "Good L2 base: add serving, tests and monitoring." }
+      ]
+    },
+    {
+      "id": "L3", "name": "Production-oriented AI systems",
+      "objective": "Design and build a GenAI or ML system with retrieval, evaluation, logging, security and cost considerations.",
+      "demonstrates": ["RAG or LLM system design", "Evaluation framework", "Logging and monitoring", "Cost analysis and security considerations"],
+      "deliverables": ["Business requirements", "Functional and non-functional requirements", "System architecture", "Data flow", "Model or LLM selection", "Retrieval strategy", "Evaluation framework", "Testing strategy", "Security considerations", "Logging and monitoring", "Cost analysis", "Deployment approach"],
+      "projects": [
+        { "id": "P001", "title": "Enterprise Evidence-Grounded Knowledge Assistant", "roles": "ASA, APM", "note": "RAG with citations: the core L3 project." },
+        { "id": "P003", "title": "Enterprise Production-Ready AI Application", "roles": "ASA", "note": "Add production concerns: monitoring, failure handling, cost." }
+      ]
+    },
+    {
+      "id": "L4", "name": "Enterprise architecture and product ownership",
+      "objective": "Design an enterprise-oriented AI solution and make product-level decisions with explicit trade-offs.",
+      "demonstrates": ["Architecture decision records with alternatives", "Identity, security and governance", "Product requirements, prioritisation and metrics", "Cost model and deployment strategy"],
+      "deliverables": ["Product requirements document", "Architecture decision records", "High-level and detailed architecture", "Sequence or data-flow diagrams", "API specification", "Security and risk analysis", "Evaluation strategy", "Cost model", "Deployment and monitoring strategy", "Product roadmap", "Success metrics", "Demo", "Technical and executive presentation"],
+      "projects": [
+        { "id": "P002", "title": "Enterprise Secure Agentic Workflow", "roles": "ASA", "note": "Agents with least privilege and human approval." },
+        { "id": "P005", "title": "Enterprise AI Product Dossier", "roles": "APM", "note": "Product strategy, business case and roadmap." }
+      ]
+    },
+    {
+      "id": "L5", "name": "Top-tier: complex systems and strategic product thinking",
+      "objective": "Show independent reasoning on a complex, ambiguous problem with business impact, multiple architectures and an operational plan.",
+      "demonstrates": ["Several architectural alternatives and their costs", "Governance, disaster recovery and operations ownership", "Build-versus-buy and unit economics", "Retrospective on what you would change"],
+      "deliverables": ["Executive problem statement", "Product strategy and business case", "PRD", "High-level and detailed architecture", "Architecture decision records", "Working prototype (labelled as prototype)", "Evaluation report", "Security and governance assessment", "Performance and cost analysis", "Operational plan", "Metrics and KPI framework", "Executive presentation", "Project retrospective"],
+      "projects": [
+        { "id": "P006", "title": "Capstone: Enterprise AI Reference Architecture and Design Review", "roles": "ASA, APM", "note": "The L5 capstone. The strategy side needs its own product project; none is defined yet." }
+      ]
+    }
+  ],
+  "gap_note": "No L5 product-strategy project is defined yet. Add one when you choose it, so the PM track has its own top-tier evidence."
+}

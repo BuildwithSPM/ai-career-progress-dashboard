@@ -1,14 +1,17 @@
-const CACHE_NAME = "ai-career-progress-v20";
+const CACHE_NAME = "ai-career-progress-v22";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
+  "./evidence.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./roadmap.json",
   "./perspectives.json",
-  "./freelance-services.json"
+  "./freelance-services.json",
+  "./interview-questions.json",
+  "./project-ladder.json"
 ];
 
 self.addEventListener("install", (event) => {

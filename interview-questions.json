@@ -1,0 +1,677 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-28",
+  "note": "Class A = verified public question (none yet). Class B = reported on a third-party page; wording is paraphrased and the app has not verified it. Class C = original practice question written for this dashboard, designed around publicly stated expectations; it is not attributed to any company. Assessor criteria are shown to you only after your first attempt.",
+  "questions": [
+    {
+      "id": "Q-ASA-001", "role": "asa", "type": "fundamentals", "difficulty": 1, "sourceClass": "C",
+      "text": "When is retrieval-augmented generation (RAG) a better choice than fine-tuning a model on our company documents? Give two reasons, then describe a case where neither is needed.",
+      "competencies": ["AR1", "AR2", "SH3"], "scalerTopics": ["S073"],
+      "criteria": ["Separates knowledge freshness and citations (RAG) from behaviour, style or format change (fine-tuning)", "Mentions how often the documents change and the need to cite sources", "Identifies a case where search, a lookup table or a rule is enough", "States an assumption about data volume or update frequency"]
+    },
+    {
+      "id": "Q-ASA-002", "role": "asa", "type": "architecture", "difficulty": 2, "sourceClass": "C",
+      "text": "Design an internal assistant that answers questions over 50,000 engineering documents for 2,000 users. Each document has its own access rules. Name the components and walk through the data flow for one query.",
+      "competencies": ["AR2", "AR3", "AR8"], "scalerTopics": ["S073"],
+      "criteria": ["Applies permissions before ranking or generation, not after", "Covers ingestion, indexing (keyword and vector), the LLM gateway and logging", "Explains how permission changes reach the index", "Names at least one failure path (stale permissions or missing document)"]
+    },
+    {
+      "id": "Q-ASA-003", "role": "asa", "type": "trade-off", "difficulty": 3, "sourceClass": "C",
+      "text": "A customer-facing LLM feature needs a 2-second p95 response. The best model takes 6 seconds. What options do you evaluate, and what do you recommend?",
+      "competencies": ["AR9", "AR11"], "scalerTopics": ["S079"],
+      "criteria": ["Considers streaming, a smaller or faster model, routing, caching and shorter prompts", "Measures the quality cost of each option, not only latency", "Separates what the user sees (time to first token) from total time", "Recommends a choice with the measurement that would change it"]
+    },
+    {
+      "id": "Q-ASA-004", "role": "asa", "type": "system design", "difficulty": 4, "sourceClass": "C",
+      "text": "Design a multi-tenant LLM platform for 30 product teams. Each team has its own budget, model choice and safety policy. Walk through one request, then say what fails first at 10 times the traffic.",
+      "competencies": ["AR6", "AR9", "AR10", "AR11"], "scalerTopics": ["S079"],
+      "themes": ["System-design depth expected at senior levels (Google preparation theme)", "Cloud and leadership expectations for architects (Microsoft preparation theme)"],
+      "criteria": ["Places authentication, quota and budget enforcement at a gateway", "Meters cost per tenant and per model", "Handles provider rate limits, outages and fallback routing", "Identifies the first bottleneck and a concrete mitigation", "States the trade-off between isolation and shared capacity"]
+    },
+    {
+      "id": "Q-ASA-005", "role": "asa", "type": "security", "difficulty": 3, "sourceClass": "C",
+      "text": "An AI agent can read customer records and send emails. What controls do you put in place before launch?",
+      "competencies": ["AR8", "SH4"], "scalerTopics": ["S074"],
+      "criteria": ["Applies least privilege to each tool", "Requires human approval for irreversible actions", "Treats tool output and retrieved text as untrusted (prompt injection)", "Keeps audit logs of tool calls", "Describes adversarial tests before launch"]
+    },
+    {
+      "id": "Q-ASA-006", "role": "asa", "type": "evaluation", "difficulty": 3, "sourceClass": "C",
+      "text": "Your RAG assistant scores well on the offline test set, but users complain about answers. What do you check first, and in what order?",
+      "competencies": ["SH2", "AR10"], "scalerTopics": ["S073"],
+      "criteria": ["Separates retrieval failures from generation failures", "Checks whether the test set matches real user questions", "Checks citation correctness, not only answer fluency", "Looks for document changes since the test set was written"]
+    },
+    {
+      "id": "Q-ASA-007", "role": "asa", "type": "troubleshooting", "difficulty": 3, "sourceClass": "C",
+      "text": "On Monday the nightly re-indexing job finished without errors, but answers cite outdated policies. Walk through your diagnosis.",
+      "competencies": ["AR3", "AR7", "AR10"], "scalerTopics": ["S073"],
+      "criteria": ["Checks what the index contains (document versions and timestamps) before blaming the model", "Distinguishes a job that ran from a job that loaded the right data", "Considers a cache or an embedding-model change", "Verifies the fix with a known changed document", "Describes a rollback to the previous index"]
+    },
+    {
+      "id": "Q-ASA-008", "role": "asa", "type": "decision", "difficulty": 3, "sourceClass": "C",
+      "text": "Should we build our own document-search assistant or buy an enterprise product? Give the decision criteria and the evidence that would change your answer. Do not just pick one.",
+      "competencies": ["SH3", "AR11"], "scalerTopics": [],
+      "criteria": ["Covers data residency and security", "Covers customisation, total cost and time to value", "Covers lock-in and an exit plan", "Proposes a pilot with measurable success criteria"]
+    },
+    {
+      "id": "Q-ASA-009", "role": "asa", "type": "architecture decision", "difficulty": 3, "sourceClass": "C",
+      "text": "Write the decision you would record for a regulated customer: a managed LLM API or a self-hosted open-weight model. Include the context, options, consequences and the conditions that would make you revisit it.",
+      "competencies": ["AR11", "AR13", "AR6"], "scalerTopics": ["S079"],
+      "criteria": ["States the context and constraints (data control, cost, latency)", "Compares at least two options with their consequences", "Names the revisit triggers (price change, regulation, quality gap)", "Explains who owns the operational burden of each option"]
+    },
+    {
+      "id": "Q-ASA-010", "role": "asa", "type": "leadership", "difficulty": 2, "sourceClass": "C",
+      "text": "A senior engineer says your AI architecture adds too much operational complexity. How do you respond, and how do you decide?",
+      "competencies": ["AR12", "AR11"], "scalerTopics": [],
+      "criteria": ["Restates the concern accurately before defending the design", "Asks for evidence or a cheaper alternative to test", "States who owns the decision", "Records the trade-off and the conditions to revisit it"]
+    },
+    {
+      "id": "Q-ASA-011", "role": "asa", "type": "system design", "difficulty": 3, "sourceClass": "B",
+      "text": "Design a decoupled microservices architecture on Azure. Explain the trade-offs between Azure Event Grid, Event Hubs and Service Bus.",
+      "competencies": ["AR4", "AR5", "AR11"], "scalerTopics": [],
+      "company": "Microsoft", "sourceKind": "third-party",
+      "sourceUrl": "https://dataford.io/interview-guides/microsoft/solutions-architect", "accessedOn": "2026-12-28",
+      "criteria": ["Matches each service to its messaging pattern (events, streams, queued commands)", "Explains ordering, retention and delivery guarantees", "Names the cost and operations trade-offs", "Justifies the choice for a stated workload"]
+    },
+    {
+      "id": "Q-ASA-012", "role": "asa", "type": "migration", "difficulty": 3, "sourceClass": "B",
+      "text": "Choose the data services and migration approach to move a legacy multi-terabyte enterprise database to the cloud with minimal downtime.",
+      "competencies": ["AR3", "AR6", "AR9"], "scalerTopics": [],
+      "company": "Microsoft", "sourceKind": "third-party",
+      "sourceUrl": "https://dataford.io/interview-guides/microsoft/solutions-architect", "accessedOn": "2026-12-28",
+      "criteria": ["Compares replication-based and dump-and-load migration", "Plans cutover and rollback", "Covers data validation after migration", "Names the downtime budget and how it is measured"]
+    },
+    {
+      "id": "Q-ASA-013", "role": "asa", "type": "system design", "difficulty": 4, "sourceClass": "B",
+      "text": "Draw and explain a high-throughput data pipeline on Kubernetes with managed databases and a cache, designed to minimise query latency.",
+      "competencies": ["AR2", "AR9", "AR10"], "scalerTopics": [],
+      "company": "Microsoft", "sourceKind": "third-party",
+      "sourceUrl": "https://dataford.io/interview-guides/microsoft/solutions-architect", "accessedOn": "2026-12-28",
+      "criteria": ["Shows the data flow and where the cache sits", "Explains cache invalidation", "Sets a latency budget per hop", "Names the metrics that show when it is failing"]
+    },
+    {
+      "id": "Q-APM-001", "role": "apm", "type": "product sense", "difficulty": 2, "sourceClass": "C",
+      "text": "Choose one internal engineering workflow that an AI feature could improve. Define the user and the pain. Explain why AI is needed rather than a rule or a dashboard.",
+      "competencies": ["PM1", "PM2", "SH3"], "scalerTopics": [],
+      "themes": ["Product sense and user impact (Google preparation theme)"],
+      "criteria": ["Names a specific user and how often the pain occurs", "Estimates the cost of the pain", "Tests whether AI is necessary against a simpler alternative", "States the data the feature would need"]
+    },
+    {
+      "id": "Q-APM-002", "role": "apm", "type": "metrics", "difficulty": 2, "sourceClass": "C",
+      "text": "How do you measure whether an AI-generated draft of test cases is valuable to an engineer?",
+      "competencies": ["PM7", "SH2"], "scalerTopics": [],
+      "criteria": ["Uses acceptance and edit-distance measures together", "Adds a defect or quality measure, not only time saved", "Separates leading from lagging metrics", "Avoids vanity metrics and says why"]
+    },
+    {
+      "id": "Q-APM-003", "role": "apm", "type": "prioritisation", "difficulty": 3, "sourceClass": "C",
+      "text": "Three AI features compete for next quarter: an FAQ chatbot, an automated report summariser and a risk classifier. Prioritise them and say which new data would change your order.",
+      "competencies": ["PM12", "PM8"], "scalerTopics": [],
+      "criteria": ["Scores value, feasibility and risk explicitly", "Notes dependencies between the features", "Proposes a cheap experiment before committing", "Names the data that would change the order"]
+    },
+    {
+      "id": "Q-APM-004", "role": "apm", "type": "risk", "difficulty": 3, "sourceClass": "C",
+      "text": "Your AI feature gives a wrong answer in 3% of cases. Do you ship it? State the conditions.",
+      "competencies": ["PM10", "SH4"], "scalerTopics": [],
+      "criteria": ["Links the decision to the severity of a wrong answer", "Proposes a human review step where errors are costly", "Defines a rollback trigger and monitoring threshold", "Tells the user when the feature is unreliable"]
+    },
+    {
+      "id": "Q-APM-005", "role": "apm", "type": "scenario", "difficulty": 4, "sourceClass": "C",
+      "text": "Sales wants an AI feature that auto-approves engineering change requests. Write your reply to the VP in three sentences, then list the questions you need answered before deciding.",
+      "competencies": ["PM11", "PM5"], "scalerTopics": [],
+      "criteria": ["Keeps the reply short and specific", "Does not simply block the request", "Proposes a staged rollout with measurable gates", "Lists the questions about risk, liability and approval rules"]
+    },
+    {
+      "id": "Q-APM-006", "role": "apm", "type": "business value", "difficulty": 3, "sourceClass": "C",
+      "text": "How would you build the business case for an AI assistant that saves each engineer about 20 minutes a week?",
+      "competencies": ["PM8"], "scalerTopics": [],
+      "criteria": ["States every assumption with its value", "Includes build and running costs", "Shows how the result changes with adoption rate", "Defines the measurement plan that would confirm the savings"]
+    },
+    {
+      "id": "Q-AIE-001", "role": "aie", "type": "fundamentals", "difficulty": 1, "sourceClass": "C",
+      "text": "Why can a model with 99% accuracy be useless on a dataset where 99% of samples belong to one class?",
+      "competencies": ["SH2"], "scalerTopics": ["S042"],
+      "criteria": ["Names the majority-class baseline", "Uses precision, recall or the confusion matrix", "Mentions PR-AUC or class weighting for imbalance", "Gives a concrete example"]
+    },
+    {
+      "id": "Q-AIE-002", "role": "aie", "type": "troubleshooting", "difficulty": 2, "sourceClass": "C",
+      "text": "A model's validation score is much higher than its production score. Name three likely causes and how you would test each.",
+      "competencies": ["SH1", "SH2"], "scalerTopics": ["S040"],
+      "criteria": ["Names data leakage (target or future information)", "Names a wrong split or preprocessing fitted on all data", "Names distribution shift between training and production", "Gives a test for each cause"]
+    },
+    {
+      "id": "Q-AIE-003", "role": "aie", "type": "fundamentals", "difficulty": 2, "sourceClass": "C",
+      "text": "Explain overfitting with a concrete example. How would you detect and reduce it?",
+      "competencies": ["SH1"], "scalerTopics": ["S044"],
+      "criteria": ["Describes a gap between training and validation performance", "Uses a concrete example", "Names regularisation, more data or a simpler model", "Mentions cross-validation or early stopping"]
+    },
+    {
+      "id": "Q-AIE-004", "role": "aie", "type": "evaluation", "difficulty": 3, "sourceClass": "C",
+      "text": "How do you evaluate an LLM feature whose outputs are free text and cannot be checked by a single correct answer?",
+      "competencies": ["SH2", "AR10"], "scalerTopics": ["S079"],
+      "themes": ["Model evaluation and reliability (Anthropic preparation theme)"],
+      "criteria": ["Builds a golden set with graded rubrics", "Calibrates any LLM judge against human labels", "Uses regression tests when the prompt or model changes", "Considers cost and sample size"]
+    },
+    {
+      "id": "Q-AIE-005", "role": "aie", "type": "debugging", "difficulty": 3, "sourceClass": "C",
+      "text": "A classifier's accuracy dropped 8 points after a data pipeline change. Walk through your debugging steps.",
+      "competencies": ["AR7", "SH2"], "scalerTopics": ["S036"],
+      "criteria": ["Diffs the data schema and label distribution first", "Reproduces the result on a frozen dataset", "Checks preprocessing changes", "Uses versioned datasets to isolate the change"]
+    },
+    {
+      "id": "Q-AIE-006", "role": "aie", "type": "implementation", "difficulty": 3, "sourceClass": "C",
+      "text": "Outline an API endpoint that returns a prediction with a confidence score and a safe fallback when the model is unavailable.",
+      "competencies": ["AR5", "AR9"], "scalerTopics": [],
+      "criteria": ["Validates input and returns clear errors", "Sets a timeout and a fallback response", "Logs the model version with each prediction", "Separates the model from the service code so it can be replaced"]
+    },
+    {
+      "id": "Q-ASA-014", "role": "asa", "type": "hiring manager: ambiguity", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: prioritisation under ambiguity and measurement before change"],
+      "text": "You inherit an AI assistant that works in demos but fails in production: 12% of answers are wrong, latency is 9 seconds and cost is four times the forecast. What do you do in your first 30 days, and what do you stop?",
+      "competencies": ["AR9", "AR10", "AR11"], "scalerTopics": ["S079"],
+      "criteria": ["Measures the three problems before changing anything", "Separates quality, latency and cost and sets an order", "Names an owner and a success metric for each", "Says what to stop or descope and why", "Explains how the plan changes if the measurements disagree"]
+    },
+    {
+      "id": "Q-ASA-015", "role": "asa", "type": "hiring manager: constraints", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: constraint reasoning for regulated products"],
+      "text": "Where should a model for a vehicle feature run: on the device, at the edge or in the cloud? Justify the choice and name the test that would prove it.",
+      "competencies": ["AR6", "AR9", "AR11"], "scalerTopics": ["S079"],
+      "criteria": ["Considers latency, connectivity, privacy, compute and power", "Considers update cadence and how a model is recalled or rolled back", "Mentions functional-safety or validation constraints for the vehicle", "Names a measurable test for the chosen placement"]
+    },
+    {
+      "id": "Q-ASA-016", "role": "asa", "type": "hiring manager: governance", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: auditability and governance"],
+      "text": "A regulator asks how a decision made by your AI system can be audited a year later. What must the system be able to produce?",
+      "competencies": ["AR8", "SH4"], "scalerTopics": [],
+      "criteria": ["Versioned lineage of model, prompt, data and configuration", "Input and output logs with a defined retention period", "Evaluation results for each deployed version", "Records of human overrides and an incident process"]
+    },
+    {
+      "id": "Q-ASA-017", "role": "asa", "type": "hiring manager: platform trade-off", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: shared platform trade-offs"],
+      "text": "Two teams want to share one vector database. One needs strict isolation and the other needs low cost. Propose the design and the decision rule you would use.",
+      "competencies": ["AR3", "AR9", "AR11"], "scalerTopics": [],
+      "criteria": ["Compares isolation levels (separate index, namespace, or tenant filter)", "Considers noisy-neighbour risk and blast radius", "Gives a decision rule tied to a stated threshold", "Describes a migration path if the rule changes"]
+    },
+    {
+      "id": "Q-ASA-018", "role": "asa", "type": "hiring manager: cost estimate", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Hiring-manager view: estimating before building"],
+      "text": "Estimate the monthly cost of an LLM feature used by 100,000 users. Show your assumptions.",
+      "competencies": ["AR11", "AR6"], "scalerTopics": ["S079"],
+      "criteria": ["Converts users into requests and requests into tokens", "States assumptions for prompt length and output length", "Includes caching or routing effects", "Runs a sensitivity check on the largest assumption"]
+    },
+    {
+      "id": "Q-ASA-019", "role": "asa", "type": "hiring manager: vendor change", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: vendor risk and change management"],
+      "text": "Your model provider will retire the model you rely on in six months. What is your plan?",
+      "competencies": ["AR6", "AR11", "AR7"], "scalerTopics": ["S079"],
+      "criteria": ["Uses an abstraction layer so the model can be swapped", "Re-runs the evaluation suite on the replacement before switching", "Plans a dual run and a rollback", "Estimates cost and timeline and communicates them to stakeholders"]
+    },
+    {
+      "id": "Q-AIE-007", "role": "aie", "type": "hiring manager: first hour", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Hiring-manager view: how a candidate starts an unfamiliar dataset"],
+      "text": "You have a CSV of 200,000 rows with a target column and 30 minutes before a meeting. Describe what you check first.",
+      "competencies": ["SH1", "SH2"], "scalerTopics": ["S037"],
+      "criteria": ["Checks schema, types and missing values", "Looks at the target distribution", "Checks for leakage columns", "Builds a simple baseline before anything complex", "Uses a reproducible split"]
+    },
+    {
+      "id": "Q-AIE-008", "role": "aie", "type": "hiring manager: time series", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: evaluation design that avoids leakage"],
+      "text": "Explain why a random train-test split is wrong for sensor data forecasting, and describe the split you would use instead.",
+      "competencies": ["SH2", "SH1"], "scalerTopics": ["S050", "S051"],
+      "criteria": ["Explains that random splits let the model see the future", "Proposes a chronological split", "Mentions rolling-origin evaluation", "Warns about features that use future values"]
+    },
+    {
+      "id": "Q-AIE-009", "role": "aie", "type": "hiring manager: performance", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: measure before optimising"],
+      "text": "A model's inference is too slow for the product. List the options in the order you would try them, and say what you would measure first.",
+      "competencies": ["AR7", "AR9", "AR10"], "scalerTopics": ["S045"],
+      "criteria": ["Profiles before changing the model", "Measures p95 latency and throughput, not only the average", "Considers batching, quantisation, a smaller model and caching", "Names the accuracy cost of each option"]
+    },
+    {
+      "id": "Q-AIE-010", "role": "aie", "type": "hiring manager: RAG debugging", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: diagnosing grounded answers"],
+      "text": "A RAG answer cites a real document, but the claim is not in that document. How do you diagnose and fix this?",
+      "competencies": ["SH2", "AR10", "AR2"], "scalerTopics": ["S073"],
+      "criteria": ["Separates retrieval errors from generation errors", "Checks whether the cited passage was actually retrieved", "Proposes a faithfulness check on each answer", "Adds a regression case for this failure", "Explains the prompt constraint that reduces the error"]
+    },
+    {
+      "id": "Q-AIE-011", "role": "aie", "type": "hiring manager: testing", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: test design for production code"],
+      "text": "Write a test plan for a function that extracts requirement IDs such as REQ-001 from exported text.",
+      "competencies": ["AR5", "AR7"], "scalerTopics": ["S029"],
+      "criteria": ["Covers the normal case and an empty input", "Covers duplicates, malformed IDs and mixed Unicode text", "Uses golden files from real exports", "Explains how a failing export is reported to the user"]
+    },
+    {
+      "id": "Q-AIE-012", "role": "aie", "type": "hiring manager: escalation", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: honest escalation"],
+      "text": "You realise a week before the deadline that the model will not reach the agreed accuracy. How do you tell your manager?",
+      "competencies": ["AR12", "SH2"], "scalerTopics": [],
+      "criteria": ["Escalates early with evidence", "Offers options: reduce scope, change data, or move the date", "Makes a recommendation and asks for a decision", "Explains what will be checked before the next review"]
+    },
+    {
+      "id": "Q-APM-007", "role": "apm", "type": "hiring manager: product sense", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: product judgement on a familiar product"],
+      "text": "Pick an AI product you use every day. What would you change first, and which metric would you move?",
+      "competencies": ["PM1", "PM7"], "scalerTopics": [],
+      "criteria": ["Names a specific user and a specific problem", "Proposes one change, not a list", "Names one metric that moves with the change", "Names the trade-off the change creates"]
+    },
+    {
+      "id": "Q-APM-008", "role": "apm", "type": "hiring manager: launch decision", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: launch criteria"],
+      "text": "How do you decide an AI feature is good enough to release to 1% of users?",
+      "competencies": ["PM10", "PM7", "SH4"], "scalerTopics": [],
+      "criteria": ["Defines a quality threshold with users and engineers", "Analyses harm for the worst realistic error", "Sets guardrail metrics as well as the success metric", "Defines rollback triggers"]
+    },
+    {
+      "id": "Q-APM-009", "role": "apm", "type": "hiring manager: trade-off", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: conflicting metrics"],
+      "text": "Your AI feature raises engagement, but complaints about trust are rising. What do you do?",
+      "competencies": ["PM8", "PM12", "PM10"], "scalerTopics": [],
+      "criteria": ["Finds which users the complaints come from", "Investigates the cause before choosing a side", "States the trade-off between engagement and trust explicitly", "Proposes transparency or a control as a test", "Names who decides"]
+    },
+    {
+      "id": "Q-APM-010", "role": "apm", "type": "hiring manager: stakeholder", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Hiring-manager view: saying no with evidence"],
+      "text": "An engineering lead wants to build an autonomous agent you think is premature. What do you say, and what would change your mind?",
+      "competencies": ["PM11", "PM12"], "scalerTopics": [],
+      "criteria": ["Acknowledges the value of the idea before disagreeing", "Compares value with complexity and risk", "Proposes a cheaper experiment that tests the assumption", "States the evidence that would change the decision"]
+    },
+    {
+      "id": "Q-APM-011", "role": "apm", "type": "hiring manager: roadmap", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Hiring-manager view: staged roadmap with exit criteria"],
+      "text": "Lay out a 12-month roadmap for an AI assistant in three stages. Give the exit criteria for each stage.",
+      "competencies": ["PM6", "PM5", "PM9"], "scalerTopics": [],
+      "criteria": ["Ties each stage to evidence, not dates alone", "Gives measurable exit criteria", "Names the data and infrastructure dependencies", "Identifies the largest risk for each stage"]
+    },
+    {
+      "id": "Q-APM-012", "role": "apm", "type": "hiring manager: scope", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Hiring-manager view: turning a request into a problem"],
+      "text": "A senior stakeholder says: put AI into everything this year. How do you respond?",
+      "competencies": ["PM1", "PM2", "PM11"], "scalerTopics": [],
+      "criteria": ["Asks what problem they want solved", "Proposes a filter for choosing where AI fits", "Suggests a small bet with a measurable outcome", "Keeps the stakeholder relationship intact"]
+    },
+    {
+      "id": "Q-AIE-013", "role": "aie", "type": "topic: classification metrics", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S042 Classification Metrics"],
+      "text": "A fraud model has a ROC-AUC of 0.92, but the fraud team says it misses too many frauds. Which metric would you use to choose the decision threshold, and why?",
+      "competencies": ["SH2"], "scalerTopics": ["S042"],
+      "criteria": ["Recognises that fraud is rare, so precision-recall behaviour matters more than ROC-AUC", "Chooses the threshold from the cost of a missed fraud versus a false alarm", "Validates the threshold on a later time period", "Mentions calibration if the probability is used directly"]
+    },
+    {
+      "id": "Q-AIE-014", "role": "aie", "type": "topic: calibration", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S042 Classification Metrics"],
+      "text": "When does a calibrated probability matter more than a good ranking? Give a decision where calibration changes the outcome.",
+      "competencies": ["SH2"], "scalerTopics": ["S042"],
+      "criteria": ["Explains that ranking metrics ignore whether 0.7 means 70%", "Gives an expected-cost decision that uses the probability directly", "Names a calibration check such as a reliability curve or Brier score", "States when recalibration is needed after deployment"]
+    },
+    {
+      "id": "Q-AIE-015", "role": "aie", "type": "topic: regression", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked: S040 Linear Regression and Sklearn Pipelines"],
+      "text": "A regression model scores R-squared 0.9 on training data and 0.4 on test data. List what you check, in order.",
+      "competencies": ["SH1", "SH2"], "scalerTopics": ["S040"],
+      "criteria": ["Checks for leakage, including preprocessing fitted on all the data", "Checks for overfitting and whether regularisation helps", "Looks at residuals and at feature correlation", "Confirms the split matches how the model will be used"]
+    },
+    {
+      "id": "Q-AIE-016", "role": "aie", "type": "topic: decision trees", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S044 Decision Trees"],
+      "text": "A decision tree scores perfectly on training data. How do you constrain it, and how do you justify the chosen depth to a domain expert?",
+      "competencies": ["SH1", "AR1"], "scalerTopics": ["S044"],
+      "criteria": ["Names depth, minimum samples per leaf or pruning as controls", "Chooses the control with cross-validation, not the training score", "Explains the trade-off between accuracy and rules a person can check", "Describes a way to show the rules to the expert"]
+    },
+    {
+      "id": "Q-AIE-017", "role": "aie", "type": "topic: ensembles", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S045 Bagging and Boosting"],
+      "text": "Why can gradient boosting beat a random forest on tabular data, and when would you still choose the forest?",
+      "competencies": ["AR1"], "scalerTopics": ["S045"],
+      "criteria": ["Explains boosting as sequential error correction and bagging as parallel averaging", "Mentions the tuning and overfitting risk of boosting", "Says when the forest is preferable: robustness, less tuning, or simpler maintenance", "Compares inference latency or memory if relevant"]
+    },
+    {
+      "id": "Q-AIE-018", "role": "aie", "type": "topic: neural network training", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S054 Neural Networks and Regularisation"],
+      "text": "Validation loss rises after epoch 10 while training loss keeps falling. Diagnose the problem and say what you would change.",
+      "competencies": ["SH1", "AR7"], "scalerTopics": ["S054"],
+      "criteria": ["Identifies overfitting from the diverging curves", "Uses early stopping on validation loss", "Applies regularisation such as dropout or weight decay", "Considers more data or augmentation before a bigger model"]
+    },
+    {
+      "id": "Q-AIE-019", "role": "aie", "type": "topic: model serving", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S065 Serving ML Models"],
+      "text": "Design the serving path for a model that must answer within 100 ms at 500 requests per second.",
+      "competencies": ["AR7", "AR9"], "scalerTopics": ["S065"],
+      "criteria": ["Separates feature retrieval latency from model latency", "Uses batching and an optimised model format where it helps", "Scales horizontally and measures p99, not only the average", "Plans warm-up and a fallback when the model is slow"]
+    },
+    {
+      "id": "Q-AIE-020", "role": "aie", "type": "topic: ML monitoring", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S066 ML Monitoring and Experiment Tracking"],
+      "text": "How do you know a deployed model has degraded, and what do you do in the first hour?",
+      "competencies": ["AR10", "AR7"], "scalerTopics": ["S066"],
+      "criteria": ["Monitors input drift and prediction drift before labels arrive", "Accounts for delayed labels when measuring accuracy", "Rolls back to the last known good version first", "Uses experiment tracking to reproduce the previous model"]
+    },
+    {
+      "id": "Q-AIE-021", "role": "aie", "type": "topic: ML system design", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S068 ML System Design Fundamentals"],
+      "text": "Design a recommendation system for an e-commerce homepage. Cover scope, data, serving latency and evaluation.",
+      "competencies": ["AR2", "AR9"], "scalerTopics": ["S068"],
+      "criteria": ["Splits the problem into candidate generation and ranking", "Covers feature freshness and the cold-start problem", "Separates offline evaluation from online experiments", "Identifies a feedback loop that could distort the data"]
+    },
+    {
+      "id": "Q-AIE-022", "role": "aie", "type": "topic: inference cost", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S071 Scalability and Cost"],
+      "text": "Your inference bill doubled after a feature launch. How do you find the cause and reduce cost without hurting quality?",
+      "competencies": ["AR9", "AR6"], "scalerTopics": ["S071"],
+      "criteria": ["Attributes cost per feature, model and user before changing anything", "Considers caching and batching", "Routes simple requests to a smaller model", "Keeps a quality guardrail evaluation in the loop"]
+    },
+    {
+      "id": "Q-AIE-023", "role": "aie", "type": "topic: retrieval quality", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S073 RAG Systems and Vector Databases"],
+      "text": "Your vector search returns passages that look relevant but are wrong for acronym-heavy queries. How do you diagnose and fix it?",
+      "competencies": ["AR2", "AR3"], "scalerTopics": ["S073"],
+      "criteria": ["Considers embedding mismatch with domain vocabulary", "Proposes hybrid keyword and vector search", "Measures recall at k on a labelled query set", "Checks the chunking strategy"]
+    },
+    {
+      "id": "Q-AIE-024", "role": "aie", "type": "topic: agent frameworks", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S074 LangChain and LangGraph"],
+      "text": "When does an agent framework such as LangGraph add value, and when is plain code better?",
+      "competencies": ["AR8", "AR11"], "scalerTopics": ["S074"],
+      "criteria": ["Names state, loops and retries as where a framework helps", "Names the cost of abstraction when debugging", "Keeps deterministic steps in code", "Gives a test for whether the framework is needed"]
+    },
+    {
+      "id": "Q-AIE-025", "role": "aie", "type": "topic: LLM serving", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S079 Serving LLMs and Token Economics"],
+      "text": "Compare quantisation options for serving a 7-billion-parameter model on one GPU. What do you measure before choosing?",
+      "competencies": ["AR6", "AR9"], "scalerTopics": ["S079"],
+      "criteria": ["Explains the memory and speed gain of lower precision", "Measures quality loss on a task-specific evaluation set", "Measures tokens per second and latency at realistic batch sizes", "Converts the result into cost per million tokens"]
+    },
+    {
+      "id": "Q-AIE-026", "role": "aie", "type": "topic: LLMOps", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S080 LLMOps"],
+      "text": "Describe a safe way to roll out a new prompt version in production.",
+      "competencies": ["AR7", "AR10"], "scalerTopics": ["S080"],
+      "criteria": ["Versions prompts like code", "Runs an offline evaluation set before release", "Uses a canary or percentage rollout", "Defines a rollback rule and keeps an audit log"]
+    },
+    {
+      "id": "Q-AIE-027", "role": "aie", "type": "topic: service design", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S069 Microservices"],
+      "text": "For a team of five with one model, should the model be a separate microservice or a library inside the application? Decide and justify.",
+      "competencies": ["AR4", "AR11"], "scalerTopics": ["S069"],
+      "criteria": ["Weighs operational cost against deployment independence", "Considers the scaling profile and latency across a network hop", "States what would make the decision reversible", "Makes a decision rather than listing options"]
+    },
+    {
+      "id": "Q-ASA-020", "role": "asa", "type": "topic: AI system observability", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S020 AI System Design, Evaluation and Observability"],
+      "text": "Draw an AI application's architecture and mark where evaluation and logging happen. Which metrics do you collect at each point?",
+      "competencies": ["AR10", "AR2"], "scalerTopics": ["S020"],
+      "criteria": ["Places tracing on every model and tool call", "Separates quality, cost and latency metrics", "Samples logs while protecting personal data", "Connects offline evaluation to production monitoring"]
+    },
+    {
+      "id": "Q-ASA-021", "role": "asa", "type": "topic: scaling inference", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked: S071 Scalability and Cost"],
+      "text": "Your LLM service has bursty traffic. Compare scaling up and scaling out, and choose one.",
+      "competencies": ["AR9", "AR6"], "scalerTopics": ["S071"],
+      "criteria": ["Accounts for GPU cost and utilisation", "Considers cold-start time and autoscaling lag", "Uses queueing and admission control for bursts", "Chooses a design and states the cost it accepts"]
+    },
+    {
+      "id": "Q-ASA-022", "role": "asa", "type": "topic: token economics", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S079 Serving LLMs and Token Economics"],
+      "text": "Design cost guardrails for an internal copilot used by 5,000 people.",
+      "competencies": ["AR6", "AR11"], "scalerTopics": ["S079"],
+      "criteria": ["Sets per-user or per-team token budgets", "Routes requests to models by task", "Limits prompt and output length", "Alerts on spend before the budget is exhausted"]
+    },
+    {
+      "id": "Q-ASA-023", "role": "asa", "type": "topic: agent design", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S074 LangChain and LangGraph"],
+      "text": "Which parts of an agent workflow should be deterministic code, and which should be left to the model?",
+      "competencies": ["AR8", "AR11"], "scalerTopics": ["S074"],
+      "criteria": ["Keeps control flow, permissions and money movement in code", "Leaves ambiguous interpretation to the model", "Adds guardrails and tests around model steps", "Explains how each step is tested"]
+    },
+    {
+      "id": "Q-ASA-024", "role": "asa", "type": "topic: service boundaries", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S069 Microservices"],
+      "text": "Split an AI feature into services. Where are the boundaries, and what stays in one process?",
+      "competencies": ["AR4", "AR5"], "scalerTopics": ["S069"],
+      "criteria": ["Draws boundaries by rate of change and ownership", "Counts the latency added by each network hop", "Explains how a failing service is isolated", "Keeps tightly coupled steps together"]
+    },
+    {
+      "id": "Q-ASA-025", "role": "asa", "type": "topic: vector databases", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S073 RAG Systems and Vector Databases"],
+      "text": "Choose between a managed vector service and a self-hosted vector database for 20 million document chunks in a regulated company.",
+      "competencies": ["AR6", "AR8"], "scalerTopics": ["S073"],
+      "criteria": ["Considers data residency and access control", "Compares operating cost and staff effort", "Checks filtering and update performance at this scale", "States the exit path if the choice is wrong"]
+    },
+    {
+      "id": "Q-ASA-026", "role": "asa", "type": "topic: serving patterns", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S065 Serving ML Models"],
+      "text": "Choose between real-time, batch and streaming inference for a vehicle-diagnostics model. Justify the choice.",
+      "competencies": ["AR7", "AR9"], "scalerTopics": ["S065"],
+      "criteria": ["Matches latency and freshness needs to the pattern", "Considers cost of always-on serving", "Plans an offline fallback", "States what evidence would change the choice"]
+    },
+    {
+      "id": "Q-APM-013", "role": "apm", "type": "topic: LLM landscape", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked: S001 Generative AI Foundations and the LLM Landscape"],
+      "text": "A VP asks which LLM we should standardise on. What do you need to know before answering?",
+      "competencies": ["SH3", "PM1"], "scalerTopics": ["S001"],
+      "criteria": ["Asks for the use cases and their quality bar", "Considers data policy and vendor terms", "Includes cost per task and switching cost", "Proposes a bake-off on the real use cases"]
+    },
+    {
+      "id": "Q-APM-014", "role": "apm", "type": "topic: AI reliability", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S003 AI Reliability and Evaluation"],
+      "text": "Customers report that the assistant is confidently wrong. Which product changes reduce harm without removing its usefulness?",
+      "competencies": ["SH4", "SH2"], "scalerTopics": ["S003"],
+      "criteria": ["Shows sources so users can check claims", "Allows the assistant to say it does not know", "Provides a route to a human", "Measures the change in error reports and task success"]
+    },
+    {
+      "id": "Q-APM-015", "role": "apm", "type": "topic: guardrails", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked: S072 Prompt Engineering, Jailbreaks and Guardrails"],
+      "text": "Which guardrails would you accept as a product trade-off, and which are non-negotiable?",
+      "competencies": ["PM10", "SH4"], "scalerTopics": ["S072"],
+      "criteria": ["Ranks guardrails by severity of the harm they prevent", "Accepts some false positives where the cost is low", "Names the policy owner for each decision", "Says how user friction would be measured"]
+    },
+    {
+      "id": "Q-ASA-027", "role": "asa", "type": "topic: chatbot architecture", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S007 Building No-Code AI Chatbots"],
+      "text": "A no-code chatbot works for 200 FAQs but must now connect to the HR and ticketing systems. What architecture do you move to, and what breaks first?",
+      "competencies": ["AR4", "AR11"], "scalerTopics": ["S007"],
+      "criteria": ["Separates the conversation layer from the system integrations", "Uses scoped credentials for each integration", "Identifies that answers become stale when sources change", "Names the decision that makes the no-code tool insufficient"]
+    },
+    {
+      "id": "Q-ASA-028", "role": "asa", "type": "topic: workflow integration", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S010 Workflow Automation Essentials"],
+      "text": "A repetitive engineering workflow runs on a trigger, an LLM step and five downstream systems. Where do you put error handling and retries, and why?",
+      "competencies": ["AR4", "AR2"], "scalerTopics": ["S010"],
+      "criteria": ["Places retries and idempotency at the integration boundary", "Treats LLM output as untrusted input to the next step", "Designs a dead-letter or manual-review path", "Explains how a partial failure is recovered"]
+    },
+    {
+      "id": "Q-ASA-029", "role": "asa", "type": "topic: tool and agent integration", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S014 Tools, Memory and MCP"],
+      "text": "Your team wants every internal tool exposed to an AI agent through MCP servers. What do you approve, what do you restrict, and how do you audit tool use?",
+      "competencies": ["AR8", "AR4"], "scalerTopics": ["S014"],
+      "criteria": ["Applies least privilege per tool and per server", "Distinguishes read tools from write tools", "Requires audit logs with the user and the purpose of each call", "Defines an approval process for new servers"]
+    },
+    {
+      "id": "Q-ASA-030", "role": "asa", "type": "topic: AI-generated code", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S017 No-Code Coding IDEs and Vibe Coding"],
+      "text": "Engineers are shipping features generated by AI coding tools. What engineering controls do you require before code reaches production?",
+      "competencies": ["AR8", "AR11"], "scalerTopics": ["S017"],
+      "criteria": ["Requires code review and tests for generated code", "Scans for secrets and insecure dependencies", "Records which code was AI-generated for later audit", "Keeps the decision rule explicit for when generation is allowed"]
+    },
+    {
+      "id": "Q-ASA-031", "role": "asa", "type": "topic: deployment platform", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S022 Deploying AI Apps on AWS"],
+      "text": "Choose a deployment option on AWS for an LLM-backed internal API with unpredictable traffic. Justify it against two alternatives.",
+      "competencies": ["AR6", "AR7"], "scalerTopics": ["S022"],
+      "criteria": ["Compares serverless, container and virtual-machine options", "Considers cold starts and GPU availability", "Addresses least-privilege IAM roles and secret storage", "Sets a budget alarm and a cost review cadence"]
+    },
+    {
+      "id": "Q-ASA-032", "role": "asa", "type": "topic: adapt or train", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S057 Transfer Learning"],
+      "text": "Your team proposes training a vision model from scratch for a new inspection task. What is your recommendation, and what evidence would change it?",
+      "competencies": ["AR1", "AR11"], "scalerTopics": ["S057"],
+      "criteria": ["Starts from a pre-trained model and tests the gain", "Compares training cost and data needs with the alternative", "Considers licensing and data-residency limits of the pre-trained model", "States the evidence that would justify training from scratch"]
+    },
+    {
+      "id": "Q-ASA-033", "role": "asa", "type": "topic: ML lifecycle architecture", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S062 ML Lifecycle"],
+      "text": "Describe the lifecycle architecture for a model that is retrained every month. Which stages must be automated and which need a human approval?",
+      "competencies": ["AR7", "AR11"], "scalerTopics": ["S062"],
+      "criteria": ["Covers data versioning, training, evaluation, registration and deployment", "Automates the repeatable steps", "Places a human approval gate before a production change", "Defines what triggers a retrain"]
+    },
+    {
+      "id": "Q-ASA-034", "role": "asa", "type": "topic: delivery pipeline", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S063 CI/CD Pipelines"],
+      "text": "How would you design a CI/CD pipeline for an ML service where code, data and model all change?",
+      "competencies": ["AR7", "AR10"], "scalerTopics": ["S063"],
+      "criteria": ["Treats data and model versions as pipeline inputs", "Includes evaluation gates before promotion", "Supports rollback of model and code separately", "Keeps pipeline credentials out of code"]
+    },
+    {
+      "id": "Q-ASA-035", "role": "asa", "type": "topic: feature management", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S064 Feature Stores"],
+      "text": "When is a feature store worth its cost for an organisation with three models, and when is it not?",
+      "competencies": ["AR3", "AR11"], "scalerTopics": ["S064"],
+      "criteria": ["Relates the decision to the number of models sharing features", "Considers training-serving skew", "Counts the operating cost of the store", "Gives a condition for starting without one"]
+    },
+    {
+      "id": "Q-ASA-036", "role": "asa", "type": "topic: managed ML platforms", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S067 AWS SageMaker"],
+      "text": "Should the team use a managed ML platform or build its own training and serving stack? Give the decision criteria.",
+      "competencies": ["AR6", "AR11"], "scalerTopics": ["S067"],
+      "criteria": ["Compares operating effort, lock-in and cost", "Considers the team's skills and hiring plans", "Checks which required features the platform lacks", "Sets a review date for the decision"]
+    },
+    {
+      "id": "Q-ASA-037", "role": "asa", "type": "topic: adaptation cost", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S078 PEFT and LoRA"],
+      "text": "A product team asks whether to fine-tune a model with LoRA or to improve retrieval. Give your recommendation and the test that decides it.",
+      "competencies": ["AR1", "AR11"], "scalerTopics": ["S078"],
+      "criteria": ["Separates knowledge gaps from behaviour gaps", "Compares training, serving and maintenance cost", "Names the evaluation that decides between the options", "Considers how the adapter is versioned and rolled back"]
+    },
+    {
+      "id": "Q-ASA-038", "role": "asa", "type": "topic: explainability governance", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S092 Model Interpretability"],
+      "text": "A customer asks why the model rejected their application. What must the architecture provide, and what must it not promise?",
+      "competencies": ["SH4", "AR8"], "scalerTopics": ["S092"],
+      "criteria": ["Logs the inputs and the model version for each decision", "Uses explanation methods suited to the model type", "Separates explanations for engineers from reasons for customers", "Does not claim a causal explanation the method cannot support"]
+    },
+    {
+      "id": "Q-ASA-039", "role": "asa", "type": "topic: data platform", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S117 Spark"],
+      "text": "The team processes 2 TB of sensor logs a day with Spark. When would you keep Spark, and when would you replace it?",
+      "competencies": ["AR3", "AR9"], "scalerTopics": ["S117"],
+      "criteria": ["Matches data volume and latency needs to the tool", "Considers operating cost of a cluster", "Notes that many workloads fit a simpler tool", "Names the signal that would trigger a change"]
+    },
+    {
+      "id": "Q-ASA-040", "role": "asa", "type": "topic: streaming architecture", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S119 Hive and Kafka Integration"],
+      "text": "Vehicle events arrive through Kafka and must be available for both real-time alerts and nightly model training. Design the flow and the failure handling.",
+      "competencies": ["AR3", "AR9"], "scalerTopics": ["S119"],
+      "criteria": ["Separates the real-time path from the batch path", "Handles duplicate and out-of-order events", "Plans replay after a failure", "Sets retention to match the training window"]
+    },
+    {
+      "id": "Q-ASA-041", "role": "asa", "type": "topic: NLP systems", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked architect question: S061 Advanced NLP, Transformers"],
+      "text": "A team wants to classify incoming defect reports with a transformer. What do you check before approving the design?",
+      "competencies": ["AR1", "SH1"], "scalerTopics": ["S061"],
+      "criteria": ["Compares with a simpler text model baseline", "Checks data volume and label quality", "Considers latency and hosting cost", "Defines the accuracy needed for the business use"]
+    },
+    {
+      "id": "Q-APM-016", "role": "apm", "type": "topic: chatbot product", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S007 Building No-Code AI Chatbots"],
+      "text": "Your no-code chatbot answers FAQs, but the support team says users stop after the second question. What do you investigate and what do you change first?",
+      "competencies": ["PM1", "PM2"], "scalerTopics": ["S007"],
+      "criteria": ["Looks at where conversations end and why", "Separates a content gap from a conversation-design problem", "Proposes one change with a measurable target", "Defines when the bot hands over to a person"]
+    },
+    {
+      "id": "Q-APM-017", "role": "apm", "type": "topic: automation value", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S010 Workflow Automation Essentials"],
+      "text": "Which engineering workflow should we automate first, and how do you know the saving is real?",
+      "competencies": ["PM2", "PM8"], "scalerTopics": ["S010"],
+      "criteria": ["Ranks candidates by frequency, pain and error risk", "Measures the current time and error rate as a baseline", "Counts the time spent fixing automated errors", "Reports the saving net of that cost"]
+    },
+    {
+      "id": "Q-APM-018", "role": "apm", "type": "topic: agent product risk", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S014 Tools, Memory and MCP"],
+      "text": "Sales wants the assistant to update customer records through tools. What product risks must be controlled before this is allowed?",
+      "competencies": ["PM10", "PM4"], "scalerTopics": ["S014"],
+      "criteria": ["Lists the irreversible actions and their harm", "Requires confirmation for high-impact actions", "Defines the requirements for an audit trail", "Stages the rollout by action type"]
+    },
+    {
+      "id": "Q-APM-019", "role": "apm", "type": "topic: AI-assisted development product", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S017 Vibe Coding"],
+      "text": "Your engineers say AI coding tools make them faster. How would you measure whether this is true for the product?",
+      "competencies": ["PM7", "PM12"], "scalerTopics": ["S017"],
+      "criteria": ["Measures outcomes such as defects and lead time, not only speed", "Compares teams or features as a controlled comparison", "Watches for quality debt that appears later", "Decides which measures would change the rollout"]
+    },
+    {
+      "id": "Q-APM-020", "role": "apm", "type": "topic: data readiness", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S037 EDA"],
+      "text": "Before approving an AI project, a manager asks whether the data is ready. What do you check, and what do you say if it is not ready?",
+      "competencies": ["PM1", "SH3"], "scalerTopics": ["S037"],
+      "criteria": ["Checks coverage, freshness and label availability", "Asks who owns the data and whether it can be used", "Estimates the cost of preparing it", "Recommends whether to pause, narrow the scope or proceed"]
+    },
+    {
+      "id": "Q-APM-021", "role": "apm", "type": "topic: simple model value", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S040 Linear Regression"],
+      "text": "An engineering team proposes a deep model for a forecast. Why might a linear model be the better product choice?",
+      "competencies": ["PM12", "PM8"], "scalerTopics": ["S040"],
+      "criteria": ["Compares accuracy gain with explainability and maintenance cost", "Considers how often the forecast is used", "Asks for the accuracy gap that would change the decision", "Keeps the simpler model as a baseline"]
+    },
+    {
+      "id": "Q-APM-022", "role": "apm", "type": "topic: classification success", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S042 Classification Metrics"],
+      "text": "Which metric should the product team report to the business for a defect-detection model, and why not accuracy?",
+      "competencies": ["PM7", "SH2"], "scalerTopics": ["S042"],
+      "criteria": ["Recognises that rare defects make accuracy misleading", "Links the metric to the cost of a missed defect", "Explains the trade-off between false alarms and misses", "Proposes a target and a review period"]
+    },
+    {
+      "id": "Q-APM-023", "role": "apm", "type": "topic: model choice and cost", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S045 Bagging and Boosting"],
+      "text": "A boosted model is 2% more accurate than a random forest but costs three times more to run. How do you decide?",
+      "competencies": ["PM8", "SH3"], "scalerTopics": ["S045"],
+      "criteria": ["Converts the accuracy gain into business value", "Includes running cost and latency", "Considers retraining and explanation effort", "States the decision rule and who approves it"]
+    },
+    {
+      "id": "Q-APM-024", "role": "apm", "type": "topic: adapting models product", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S057 Transfer Learning"],
+      "text": "Why does reusing a pre-trained model shorten the time to a pilot, and what product risks does it bring?",
+      "competencies": ["PM8", "PM4"], "scalerTopics": ["S057"],
+      "criteria": ["Explains faster learning from less data", "Names licence and data-origin risk", "Notes that the domain gap can limit quality", "Sets a pilot success metric"]
+    },
+    {
+      "id": "Q-APM-025", "role": "apm", "type": "topic: ML lifecycle product", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S062 ML Lifecycle"],
+      "text": "A model worked at launch but its quality slowly fell over six months. What product process would have caught this earlier?",
+      "competencies": ["PM9", "PM10"], "scalerTopics": ["S062"],
+      "criteria": ["Defines quality thresholds reviewed on a schedule", "Assigns an owner for model health", "Plans retraining and retirement decisions", "Connects model quality to a user-facing metric"]
+    },
+    {
+      "id": "Q-APM-026", "role": "apm", "type": "topic: fine-tuning product", "difficulty": 4, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S078 PEFT and LoRA"],
+      "text": "Fine-tuning gives a small quality gain on one customer segment. Would you invest in it? Give the decision and the reasoning.",
+      "competencies": ["PM8", "PM12"], "scalerTopics": ["S078"],
+      "criteria": ["Sizes the gain in business terms", "Compares with prompt or retrieval changes", "Considers the maintenance burden", "Makes a decision with a stated condition"]
+    },
+    {
+      "id": "Q-APM-027", "role": "apm", "type": "topic: explainability product", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S092 Model Interpretability"],
+      "text": "Users say they do not trust a model's recommendations. Is an explanation feature the right response? What else would you test?",
+      "competencies": ["SH4", "PM3"], "scalerTopics": ["S092"],
+      "criteria": ["Tests whether users understand the explanation", "Considers other trust levers such as confidence and history", "Measures reliance and override rates", "Avoids explanations that look reassuring but are not accurate"]
+    },
+    {
+      "id": "Q-APM-028", "role": "apm", "type": "topic: monitoring product", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S066 ML Monitoring"],
+      "text": "Which production metrics should a product manager review each week for an AI feature?",
+      "competencies": ["PM7", "PM9"], "scalerTopics": ["S066"],
+      "criteria": ["Includes a quality metric and a user outcome metric", "Includes cost and latency", "Includes a guardrail metric for harm", "Defines the action for each threshold"]
+    },
+    {
+      "id": "Q-APM-029", "role": "apm", "type": "topic: LLMOps governance", "difficulty": 3, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S080 LLMOps"],
+      "text": "Who should approve a change to the prompt or model behind a customer-facing assistant, and what evidence should they see?",
+      "competencies": ["PM10", "SH4"], "scalerTopics": ["S080"],
+      "criteria": ["Names an accountable owner and a reviewer", "Lists the evaluation results required for approval", "Defines the rollback plan", "Records the decision for audit"]
+    },
+    {
+      "id": "Q-APM-030", "role": "apm", "type": "topic: AI tool use policy", "difficulty": 2, "sourceClass": "C",
+      "themes": ["Topic-linked product question: S018 Claude Ecosystem and project instructions"],
+      "text": "Your team wants a shared instruction file that guides an AI assistant on the codebase. What should the product owner require before it is used company-wide?",
+      "competencies": ["PM2", "PM11"], "scalerTopics": ["S018"],
+      "criteria": ["Measures whether output quality improves on agreed tasks", "Keeps confidential information out of the file", "Assigns an owner who keeps it current", "Plans a review of the file each quarter"]
+    }
+  ]
+}

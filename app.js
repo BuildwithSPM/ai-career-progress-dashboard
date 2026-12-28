@@ -1440,6 +1440,8 @@ function buildBackup() {
     projects: appState.projects,
     market: appState.market,
     aiFreelance: appState.aiFreelance || {},
+    interviewSources: appState.interviewSources || [],
+    interviewAttempts: appState.interviewAttempts || [],
     preferences: appState.preferences
   };
 }
@@ -1849,7 +1851,9 @@ function careerStateFrom(source) {
     adrs: normalizeAdrs(data.adrs),
     projects: normalizeAdrs(data.projects),
     market: { ...plainObject(data.market) },
-    aiFreelance: { ...plainObject(data.aiFreelance) }
+    aiFreelance: { ...plainObject(data.aiFreelance) },
+    interviewSources: normalizeAdrs(data.interviewSources),
+    interviewAttempts: normalizeAdrs(data.interviewAttempts)
   };
 }
 
@@ -1860,7 +1864,8 @@ function hasLocalProgress() {
     return Boolean(value) && value !== "Not Started";
   };
   return Object.keys(appState.items).length > 0 || Object.keys(appState.perspectives).length > 0 || appState.adrs.length > 0 || appState.projects.length > 0
-    || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0 || hasSavedValue(appState.aiFreelance);
+    || Object.keys(appState.exercises).length > 0 || Object.keys(appState.market).length > 0 || hasSavedValue(appState.aiFreelance)
+    || appState.interviewSources.length > 0 || appState.interviewAttempts.length > 0;
 }
 
 function depthRank(depth) {
@@ -2350,10 +2355,16 @@ function competencyStatus(comp, track) {
     const state = perspectiveState(id);
     comp.lenses.forEach((lens) => {
       depth = Math.max(depth, lens === "eng" ? effectiveTechRank(id) : depthRank(state[lens].depth));
-      interview = Math.max(interview, interviewRank(state[lens].interview));
+      interview = Math.max(interview, EvidenceRules.legacyInterviewRank(state[lens].interview, state[lens].basis));
     });
     if (state.evidence.trim()) evidence.push(`${id} practical evidence`);
   });
+  // Recorded interview attempts replace the hand-set topic levels: the latest valid assessment decides.
+  const latest = EvidenceRules.latestAssessment(appState.interviewAttempts, comp.id, todayIso());
+  if (latest) {
+    interview = latest.level;
+    evidence.push(`${latest.attempt.id} interview attempt (L${latest.level})`);
+  }
   comp.extras.forEach((id) => {
     const progress = progressFor(id);
     depth = Math.max(depth, depthRank(progress["Learning depth"]));
@@ -2388,7 +2399,9 @@ function competencyRow(row, track) {
     <summary><span class="comp-name">${escapeHtml(comp.name)}</span>${stateChip(row.state)}<small>Depth ${DEPTH_ORDER[row.depth]} ${DEPTH_SHORT[DEPTH_ORDER[row.depth]]} / target ${DEPTH_ORDER[row.targetRank]} ${DEPTH_SHORT[DEPTH_ORDER[row.targetRank]]} - Interview ${row.interview ? `L${row.interview} ${INTERVIEW_MEANING[`L${row.interview}`].split(" (")[0]}` : "not assessed"}</small></summary>
     <div class="comp-body">
       <div><strong>Required competency:</strong> ${escapeHtml(comp.name)} at ${DEPTH_ORDER[row.targetRank]} (${escapeHtml(DEPTH_MEANING[DEPTH_ORDER[row.targetRank]])}), assessed through the ${comp.lenses.map((lens) => perspectives.lenses[lens].label).join(" / ")} lens.</div>
-      <div><strong>Scaler coverage:</strong> ${row.covered.length}/${comp.topics.length} topics attended or later (coverage is not readiness). ${comp.topics.map((id) => gotoTopicButton(id, `${id} ${progressFor(id)["Status"]}`)).join(" ")}</div>
+      <div><strong>Scaler coverage:</strong> ${row.covered.length}/${comp.topics.length} topics attended or later (coverage is not readiness).
+        <ul class="topic-stack">${comp.topics.map((id) => `<li>${gotoTopicButton(id, `${id} ${progressFor(id)["Status"]}`)}</li>`).join("")}</ul>
+      </div>
       <div><strong>Practical evidence:</strong> ${row.evidence.length ? escapeHtml(row.evidence.join("; ")) : "None recorded yet."}</div>
       <div><strong>Additional learning:</strong> ${row.missingExtras.length ? row.missingExtras.map((id) => `<span class="pill">${escapeHtml(topicLabel(id))}</span>`).join(" ") : "No outstanding additional items."}</div>
     </div>
@@ -2601,8 +2614,279 @@ function renderMarketPanels() {
   }).join("");
 }
 
+// ---- Interview question sources: links you find, validated before they are shown as links ----
+const SOURCE_FIELDS = ["question", "role", "kind", "company", "url", "accessedOn", "competencies", "checkedOnPage", "notes"];
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function renderSourceCard(entry) {
+  const check = EvidenceRules.validateSource(entry, todayIso());
+  const field = (name) => `data-src-id="${escapeHtml(entry.id)}" data-src-field="${name}"`;
+  const href = EvidenceRules.safeUrl(entry.url);
+  const classLabel = EvidenceRules.CLASS_LABEL[check.sourceClass] || "Class not set until you choose a source type";
+  const roleChoices = [["", "Choose a role..."], ...EvidenceRules.SOURCE_ROLES.map((role) => [role.value, role.label])];
+  const kindChoices = [["", "Choose a source type..."], ...EvidenceRules.SOURCE_KINDS.map((kind) => [kind.value, kind.label])];
+  const title = entry.question ? entry.question.trim().slice(0, 90) : "Untitled question";
+  return `<details class="project-card" ${keepOpen(`source-${entry.id}`)}>
+    <summary><span class="project-title">${escapeHtml(entry.id)} - ${escapeHtml(title)}</span><span class="project-side"><span class="state-chip ${check.ok ? "state-demonstrated" : "state-missing"}">${check.ok ? `Class ${check.sourceClass}` : "Incomplete"}</span></span></summary>
+    <div class="project-body">
+      <div class="adr-meta">
+        <label class="stack-label">Target role<select ${field("role")}>${roleChoices.map(([value, label]) => `<option value="${value}" ${value === (entry.role || "") ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
+        <label class="stack-label">Source type<select ${field("kind")}>${kindChoices.map(([value, label]) => `<option value="${value}" ${value === (entry.kind || "") ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
+      </div>
+      <label class="stack-label">Question text (as published or as you remember it from a named source)<textarea rows="3" ${field("question")} placeholder="Paste or type the question">${escapeHtml(entry.question || "")}</textarea></label>
+      <div class="adr-meta">
+        <label class="stack-label">Company<input type="text" ${field("company")} value="${escapeHtml(entry.company || "")}" placeholder="e.g. Microsoft"></label>
+        <label class="stack-label">Date you accessed the page<input type="date" ${field("accessedOn")} value="${escapeHtml(entry.accessedOn || "")}"></label>
+      </div>
+      <label class="stack-label">Source URL<input type="url" ${field("url")} value="${escapeHtml(entry.url || "")}" placeholder="https://..."></label>
+      ${href ? `<p>Open source: <a class="text-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(href)}</a></p>` : ""}
+      <label class="stack-label">Competency IDs this question tests (optional, e.g. AR1, PM7)<input type="text" ${field("competencies")} value="${escapeHtml(entry.competencies || "")}"></label>
+      <label class="check-chip"><input type="checkbox" ${field("checkedOnPage")} ${entry.checkedOnPage ? "checked" : ""}> I checked this question on the official page</label>
+      <label class="stack-label">Notes (what the source says, how it was reported, any conflicts)<textarea rows="2" ${field("notes")}>${escapeHtml(entry.notes || "")}</textarea></label>
+      ${check.errors.length ? `<ul class="plain-list compact source-errors">${check.errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>` : ""}
+      <p class="muted">${escapeHtml(classLabel)}. The app stores the address you entered. It does not fetch or verify the page.</p>
+      <button class="button button-danger" type="button" data-src-delete="${escapeHtml(entry.id)}">Delete source</button>
+    </div>
+  </details>`;
+}
+
+function renderInterviewSources() {
+  const box = $("#source-list");
+  if (!box) return;
+  const sources = appState.interviewSources;
+  const complete = sources.map((entry) => ({ entry, check: EvidenceRules.validateSource(entry, todayIso()) })).filter((row) => row.check.ok);
+  const count = (cls) => complete.filter((row) => row.check.sourceClass === cls).length;
+  const summary = sources.length
+    ? `<p class="muted">${sources.length} saved source${sources.length === 1 ? "" : "s"}; ${complete.length} complete: ${count("A")} class A, ${count("B")} class B, ${count("C")} class C. Incomplete entries are kept but not counted.</p>`
+    : `<p class="muted">No question sources saved yet. Add a question you found on a company or public page, or write your own practice question.</p>`;
+  box.innerHTML = summary + sources.map(renderSourceCard).join("");
+}
+
+function createSource() {
+  const next = appState.interviewSources.reduce((max, entry) => Math.max(max, Number(String(entry.id).replace(/\D/g, "")) || 0), 0) + 1;
+  const now = new Date().toISOString();
+  const entry = { id: `IQ-${String(next).padStart(3, "0")}`, question: "", role: "", kind: "", company: "", url: "", accessedOn: "", competencies: "", checkedOnPage: false, notes: "", createdAt: now, updatedAt: now };
+  appState.interviewSources.push(entry);
+  openDetails.add(`source-${entry.id}`);
+  writeSavedState();
+  renderCareer();
+  const input = document.querySelector(`[data-src-id="${entry.id}"][data-src-field="question"]`);
+  if (input) {
+    input.scrollIntoView({ block: "center" });
+    input.focus();
+  }
+}
+
+// ---- Interview question bank, recorded attempts and the project ladder ----
+let questionBank = [];
+let projectLadder = null;
+const BANK_FILTER = { role: "all", cls: "all", topic: "all" };
+
+// Says which linked Scaler topics the learner has attended or practised. Scaler topics are never locked; this is a recommendation.
+function topicReadiness(question) {
+  const topics = question.scalerTopics || [];
+  if (!topics.length) return { ready: true, text: "General question: no Scaler topic is linked." };
+  const parts = topics.map((id) => `${topicLabel(id)}: ${isAtLeastPractised(id) ? "practised" : classStarted(id) ? "attended" : "not attended yet"}`);
+  const ready = topics.every((id) => classStarted(id));
+  return { ready, text: ready ? `Topics you have attended: ${parts.join("; ")}` : `Recommended: attend the linked topic first. ${parts.join("; ")}` };
+}
+const BANK_ROLE_LABEL = { asa: "AI Solution Architect", apm: "AI Product Manager", aie: "AI Engineer" };
+const SCORED_BY_LABEL = { tutor: "AI tutor (excerpt pasted)", human: "Human reviewer", self: "Self-scored (practice only)" };
+
+async function loadJsonFile(path) {
+  const response = await fetch(path, { cache: "no-cache" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function loadQuestionBank() {
+  try {
+    const data = await loadJsonFile("./interview-questions.json");
+    questionBank = Array.isArray(data.questions) ? data.questions : [];
+  } catch (error) {
+    questionBank = [];
+  }
+}
+
+async function loadProjectLadder() {
+  try {
+    projectLadder = await loadJsonFile("./project-ladder.json");
+  } catch (error) {
+    projectLadder = null;
+  }
+}
+
+function attemptsFor(questionId) {
+  return appState.interviewAttempts.filter((attempt) => attempt.questionId === questionId);
+}
+
+function nextAttemptId() {
+  const next = appState.interviewAttempts.reduce((max, attempt) => Math.max(max, Number(String(attempt.id).replace(/\D/g, "")) || 0), 0) + 1;
+  return `ATT-${String(next).padStart(3, "0")}`;
+}
+
+function renderBankCard(question) {
+  const attempts = attemptsFor(question.id);
+  const cls = question.sourceClass;
+  const chip = `<span class="state-chip ${cls === "A" ? "state-demonstrated" : cls === "B" ? "state-developing" : "state-missing"}">Class ${escapeHtml(cls)}</span>`;
+  let source = "Original practice question written for this dashboard. Not attributed to any company.";
+  if (cls === "A") source = "Verified public question.";
+  if (cls === "B") {
+    const href = EvidenceRules.safeUrl(question.sourceUrl);
+    source = `Reported on a ${escapeHtml(question.company)} interview guide (third-party, not verified by the app). ${href ? `<a class="text-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open source</a>` : "No valid link recorded."} Accessed ${escapeHtml(question.accessedOn || "date not recorded")}.`;
+  }
+  const themes = (question.themes || []).length
+    ? `<p class="muted">Designed around: ${question.themes.map(escapeHtml).join("; ")}. These are preparation themes from your master prompt, not a published company question list.</p>`
+    : "";
+  const criteria = attempts.length
+    ? `<div class="detail-block"><strong>Assessor criteria</strong><ul class="plain-list compact">${question.criteria.map((point) => `<li>${escapeHtml(point)}</li>`).join("")}</ul></div>`
+    : `<p class="muted">Assessor criteria appear after your first attempt, so you can answer before you see them.</p>`;
+  const history = attempts.length
+    ? `<ol class="plain-list compact attempt-history">${attempts.map((attempt) => {
+        const check = EvidenceRules.validateAttempt(attempt, todayIso());
+        const counts = check.countsFor === "assessment" ? `counts as L${EvidenceRules.attemptLevel(attempt, todayIso())}` : "practice only, does not count";
+        return `<li>${escapeHtml(attempt.id)} - ${escapeHtml(attempt.date)} - score ${escapeHtml(String(attempt.score))}/5 - ${escapeHtml(attempt.method)} - ${escapeHtml(SCORED_BY_LABEL[attempt.scoredBy] || attempt.scoredBy)} - ${escapeHtml(counts)}</li>`;
+      }).join("")}</ol>`
+    : `<p class="muted">No attempts yet.</p>`;
+  const options = question.competencies.map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join("");
+  const form = `<details class="bank-attempt">
+    <summary>Record an attempt</summary>
+    <p class="muted">Write your answer first, then record the score and who scored it. A tutor score needs the tutor's evaluation pasted in the excerpt box. A human score needs the reviewer's name. Self-scored attempts are kept as practice and do not count.</p>
+    <label class="stack-label">Your answer<textarea rows="6" data-attempt="answer" placeholder="Write your answer before looking at the criteria"></textarea></label>
+    <div class="adr-meta">
+      <label class="stack-label">Competency<select data-attempt="competency">${options}</select></label>
+      <label class="stack-label">Assessed by method<select data-attempt="method"><option value="">Choose...</option>${EvidenceRules.ATTEMPT_METHODS.map((method) => `<option value="${escapeHtml(method)}">${escapeHtml(method)}</option>`).join("")}</select></label>
+      <label class="stack-label">Score (0 to 5)<select data-attempt="score"><option value="">Choose...</option>${[0, 1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>
+      <label class="stack-label">Scored by<select data-attempt="scoredBy"><option value="">Choose...</option>${Object.entries(SCORED_BY_LABEL).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join("")}</select></label>
+    </div>
+    <label class="stack-label">Reviewer name (human score only)<input type="text" data-attempt="reviewer"></label>
+    <label class="stack-label">Tutor evaluation excerpt (tutor score only, at least ${EvidenceRules.EXCERPT_MIN} characters)<textarea rows="4" data-attempt="excerpt"></textarea></label>
+    <div class="attempt-errors" aria-live="polite"></div>
+    <button class="button button-primary" type="button" data-bank-save="${escapeHtml(question.id)}">Save attempt</button>
+  </details>`;
+  return `<details class="project-card bank-card" data-bank-card="${escapeHtml(question.id)}" ${keepOpen(`bank-${question.id}`)}>
+    <summary><span class="project-title">${escapeHtml(question.id)} - ${escapeHtml(question.type)}</span><span class="project-side"><span class="role-tag">${escapeHtml(BANK_ROLE_LABEL[question.role] || question.role)}</span><span class="pill">Difficulty ${question.difficulty}/4</span>${chip}</span></summary>
+    <div class="project-body">
+      <p class="bank-text"><strong>${escapeHtml(question.text)}</strong></p>
+      <p class="muted">${source}</p>
+      ${themes}
+      <p class="muted">Competencies: ${question.competencies.map(escapeHtml).join(", ")}${question.scalerTopics.length ? `. Scaler topics: ${question.scalerTopics.map((id) => escapeHtml(topicLabel(id))).join(", ")}` : ""}.</p>
+      <p class="muted ${topicReadiness(question).ready ? "" : "is-unmet"}">${escapeHtml(topicReadiness(question).text)}</p>
+      ${criteria}
+      ${form}
+      <div class="detail-block"><strong>Attempt history</strong> <small class="muted">(attempts are never edited or deleted)</small>${history}</div>
+    </div>
+  </details>`;
+}
+
+function renderQuestionBank() {
+  const box = $("#question-bank-list");
+  if (!box) return;
+  if (!questionBank.length) {
+    box.innerHTML = `<p class="notice notice-warm">The question bank (interview-questions.json) could not be loaded. Existing features still work.</p>`;
+    return;
+  }
+  const rows = questionBank.filter((question) => (BANK_FILTER.role === "all" || question.role === BANK_FILTER.role)
+    && (BANK_FILTER.cls === "all" || question.sourceClass === BANK_FILTER.cls)
+    && (BANK_FILTER.topic === "all" || (BANK_FILTER.topic === "ready") === topicReadiness(question).ready));
+  const attempted = new Set(appState.interviewAttempts.map((attempt) => attempt.questionId)).size;
+  box.innerHTML = `<p class="muted">${rows.length} of ${questionBank.length} questions shown. You have attempted ${attempted} of ${questionBank.length}. Only assessed attempts count toward interview readiness.</p>`
+    + (rows.length ? rows.map((question) => renderBankCard(question)).join("") : `<p class="muted">No questions match these filters.</p>`);
+}
+
+function saveBankAttempt(card, questionId) {
+  const question = questionBank.find((entry) => entry.id === questionId);
+  if (!question || !card) return;
+  const read = (name) => {
+    const element = card.querySelector(`[data-attempt="${name}"]`);
+    return element ? element.value.trim() : "";
+  };
+  const scoreText = read("score");
+  const attempt = {
+    id: nextAttemptId(),
+    questionId,
+    role: question.role,
+    competency: read("competency"),
+    method: read("method"),
+    score: scoreText === "" ? NaN : Number(scoreText),
+    scoredBy: read("scoredBy"),
+    reviewer: read("reviewer"),
+    excerpt: read("excerpt"),
+    answer: read("answer"),
+    date: todayIso(),
+    createdAt: new Date().toISOString()
+  };
+  const errors = [];
+  if (!attempt.answer) errors.push("Write your answer before recording a score.");
+  if (attempt.competency && !question.competencies.includes(attempt.competency)) errors.push("The competency must be one of this question's competencies.");
+  const check = EvidenceRules.validateAttempt(attempt, todayIso());
+  errors.push(...check.errors);
+  const box = card.querySelector(".attempt-errors");
+  if (errors.length) {
+    if (box) box.innerHTML = `<ul class="plain-list compact source-errors">${errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>`;
+    return;
+  }
+  appState.interviewAttempts.push(attempt);
+  openDetails.add(`bank-${questionId}`);
+  writeSavedState();
+  renderCareer();
+  renderReadinessSummary();
+  showMessage(check.countsFor === "assessment"
+    ? `${attempt.id} saved and counted as an assessment.`
+    : `${attempt.id} saved as practice only. Self-scored attempts do not count toward readiness.`);
+}
+
+function ladderProjectTitle(ref) {
+  if (ref.id === "co2" && perspectives) return perspectives.project.name;
+  const project = roadmap.projects.find((entry) => entry.id === ref.id);
+  return project ? `${project.id} - ${project.name}` : ref.title;
+}
+
+function ladderEvidenceLine(ref) {
+  if (ref.id === "co2" && perspectives) {
+    const recorded = perspectives.project.stages.filter((stage) => perspectiveState(stage.topic).evidence.trim()).length;
+    return `${recorded} of ${perspectives.project.stages.length} stages have evidence text (not verified by the app).`;
+  }
+  if (!itemById.has(ref.id)) return "Not in the roadmap. Track it under your own projects.";
+  const progress = progressFor(ref.id);
+  const evidence = String(progress["Implementation evidence"] || "").trim();
+  return `Status: ${progress["Status"]}. ${evidence ? "Evidence text recorded (not verified by the app)." : "No implementation evidence recorded."}`;
+}
+
+function renderLadderLevel(level) {
+  return `<details class="ladder-level" ${keepOpen(`ladder-${level.id}`)}>
+    <summary><span>${escapeHtml(level.id)} - ${escapeHtml(level.name)}</span><span class="pill">${level.projects.length} project${level.projects.length === 1 ? "" : "s"}</span></summary>
+    <div class="ladder-body">
+      <p>${escapeHtml(level.objective)}</p>
+      <div class="detail-block"><strong>Projects at this level</strong>
+        <ul class="plain-list compact">${level.projects.map((ref) => `<li><b>${escapeHtml(ladderProjectTitle(ref))}</b> <span class="pill">${escapeHtml(ref.roles)}</span><br><small>${escapeHtml(ref.note)} ${escapeHtml(ladderEvidenceLine(ref))}</small></li>`).join("")}</ul>
+      </div>
+      <div class="detail-block"><strong>What this level must show</strong><ul class="plain-list compact">${level.demonstrates.map((point) => `<li>${escapeHtml(point)}</li>`).join("")}</ul></div>
+      <div class="detail-block"><strong>Deliverables</strong><ul class="plain-list compact">${level.deliverables.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>
+    </div>
+  </details>`;
+}
+
+function renderProjectLadder() {
+  const box = $("#project-ladder");
+  if (!box) return;
+  if (!projectLadder || !Array.isArray(projectLadder.levels)) {
+    box.innerHTML = `<p class="notice notice-warm">The project ladder (project-ladder.json) could not be loaded. Existing features still work.</p>`;
+    return;
+  }
+  box.innerHTML = `<h4>Portfolio ladder (L1 to L5)</h4><p class="muted">${escapeHtml(projectLadder.note)}</p>`
+    + projectLadder.levels.map((level) => renderLadderLevel(level)).join("")
+    + `<p class="muted">${escapeHtml(projectLadder.gap_note)}</p>`;
+}
+
 function renderCareer() {
   if (!roadmap) return;
+  renderInterviewSources();
+  renderQuestionBank();
+  renderProjectLadder();
   if (!perspectives) {
     $("#career-tracks").innerHTML = `<p class="notice notice-warm">Three-Perspective data (perspectives.json) could not be loaded. Existing dashboard features still work.</p>`;
     ["#project-list", "#exercise-list", "#adr-list", "#market-panels"].forEach((selector) => { $(selector).innerHTML = ""; });
@@ -2706,12 +2990,36 @@ function bindCareerEvents() {
       if (target) target.scrollIntoView({ block: "start" });
     }
   });
+  $("#bank-role").addEventListener("change", (event) => {
+    BANK_FILTER.role = event.target.value;
+    renderQuestionBank();
+  });
+  $("#bank-class").addEventListener("change", (event) => {
+    BANK_FILTER.cls = event.target.value;
+    renderQuestionBank();
+  });
+  $("#bank-topic").addEventListener("change", (event) => {
+    BANK_FILTER.topic = event.target.value;
+    renderQuestionBank();
+  });
+  $("#question-bank-list").addEventListener("click", (event) => {
+    const save = event.target.closest("[data-bank-save]");
+    if (save) saveBankAttempt(save.closest("[data-bank-card]"), save.dataset.bankSave);
+  });
   const view = $("#career-view");
   view.addEventListener("click", (event) => {
     const target = event.target.closest("button");
     if (!target) return;
     if (target.id === "adr-new") createAdr({});
     else if (target.id === "project-new") createProject();
+    else if (target.id === "source-new") createSource();
+    else if (target.dataset.srcDelete) {
+      const id = target.dataset.srcDelete;
+      if (!window.confirm(`Delete question source ${id}? This cannot be undone unless you have a backup.`)) return;
+      appState.interviewSources = appState.interviewSources.filter((entry) => entry.id !== id);
+      writeSavedState();
+      renderCareer();
+    }
     else if (target.dataset.projDelete) {
       const id = target.dataset.projDelete;
       if (!window.confirm(`Delete project ${id}? This cannot be undone unless you have a backup.`)) return;
@@ -2747,6 +3055,12 @@ function bindCareerEvents() {
       adr.updatedAt = new Date().toISOString();
     } else if (target.dataset.marketTrack && target.dataset.marketField) {
       appState.market[target.dataset.marketTrack] = { ...marketState(target.dataset.marketTrack), [target.dataset.marketField]: target.value };
+    } else if (target.dataset.srcId && target.dataset.srcField) {
+      const entry = appState.interviewSources.find((item) => item.id === target.dataset.srcId);
+      if (!entry || !SOURCE_FIELDS.includes(target.dataset.srcField)) return false;
+      const name = target.dataset.srcField;
+      entry[name] = name === "checkedOnPage" ? Boolean(target.checked) : target.value;
+      entry.updatedAt = new Date().toISOString();
     } else if (target.dataset.projId && target.dataset.projField) {
       const project = appState.projects.find((entry) => entry.id === target.dataset.projId);
       if (!project) return false;
@@ -2989,7 +3303,7 @@ function bindEvents() {
     event.target.value = "";
   });
   $("#clear-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, projects, engineering freelance evidence, AI service readiness, broad freelance stages and gates saved in this browser? Download a backup first if you might need it.")) return;
+    if (!window.confirm("Clear all topic progress, three-perspective progress, ADRs, projects, interview question sources, engineering freelance evidence, AI service readiness, broad freelance stages and gates saved in this browser? Download a backup first if you might need it.")) return;
     appState = { items: {}, gates: {}, stages: {}, ...careerStateFrom({}), preferences: normalizePreferences({ reminders: appState.preferences.reminders }) };
     writeSavedState();
     renderAll();
@@ -3032,7 +3346,7 @@ async function loadPerspectives() {
 
 async function startApp() {
   try {
-    const perspectivesLoaded = loadPerspectives();
+    const perspectivesLoaded = Promise.all([loadPerspectives(), loadQuestionBank(), loadProjectLadder()]);
     const [response, freelanceResponse] = await Promise.all([
       fetch("./roadmap.json"),
       fetch("./freelance-services.json")

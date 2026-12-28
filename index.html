@@ -9,6 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./evidence.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -208,6 +209,7 @@
           </div>
           <button id="project-new" class="button button-secondary" type="button" aria-label="Add your own project">+ Add project</button>
         </div>
+        <div id="project-ladder" class="project-ladder"></div>
         <div id="project-list" class="project-list"></div>
       </section>
       <section id="career-exercises" class="panel career-section">
@@ -224,6 +226,51 @@
           <button id="adr-new" class="button button-secondary" type="button">New ADR</button>
         </div>
         <div id="adr-list"></div>
+      </section>
+      <section id="career-sources" class="panel career-section">
+        <div class="panel-heading">
+          <div>
+            <h3>Interview question sources</h3>
+            <p class="muted">Save questions you find with their source link. Company-sourced entries need a URL, a company, the access date and, for official pages, your confirmation. The app does not fetch or verify links. Questions you write yourself are class C.</p>
+          </div>
+          <button id="source-new" class="button button-secondary" type="button">+ Add question source</button>
+        </div>
+        <div id="source-list" class="source-list"></div>
+      </section>
+      <section id="career-bank" class="panel career-section">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Target-role interview readiness</p>
+            <h3>Interview question bank</h3>
+            <p class="muted">Answer first, then record your score. Class A is a verified public question, class B is reported by a third party, and class C is an original practice question. Criteria appear after your first attempt.</p>
+          </div>
+        </div>
+        <div class="note-fields">
+          <label>Role
+            <select id="bank-role">
+              <option value="all">All roles</option>
+              <option value="asa">AI Solution Architect</option>
+              <option value="apm">AI Product Manager</option>
+              <option value="aie">AI Engineer</option>
+            </select>
+          </label>
+          <label>Source class
+            <select id="bank-class">
+              <option value="all">All classes</option>
+              <option value="A">Class A (verified public)</option>
+              <option value="B">Class B (reported)</option>
+              <option value="C">Class C (original practice)</option>
+            </select>
+          </label>
+          <label>Scaler topics
+            <select id="bank-topic">
+              <option value="all">All questions</option>
+              <option value="ready">Topics I have attended</option>
+              <option value="notready">Topics not attended yet</option>
+            </select>
+          </label>
+        </div>
+        <div id="question-bank-list" class="question-bank-list"></div>
       </section>
       <section id="career-market" class="panel career-section">
         <h3>Market relevance validation</h3>

@@ -3,3 +3,4 @@ __pycache__/
 AI_Career_Progress_Backup.json
 Thumbs.db
 .DS_Store
+tests/node_modules/

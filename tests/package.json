@@ -1,0 +1,12 @@
+{
+  "name": "ai-career-progress-dashboard-tests",
+  "private": true,
+  "description": "Test-only dependencies. The dashboard itself has no build step or runtime packages.",
+  "scripts": {
+    "test:unit": "node --test ./evidence.test.js",
+    "test:browser": "node --test ./browser-sources.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

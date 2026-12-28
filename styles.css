@@ -550,3 +550,60 @@ input[type="date"], input[type="number"] { min-height: 40px; width: 100%; paddin
   .profile-preparation .panel-heading { display: grid; }
   .freelance-field input, .freelance-field select, .freelance-field textarea, .ai-stage-footer select { font-size: 16px; }
 }
+
+/* Interview question bank, project ladder and topic lists (added with the question bank). */
+.topic-stack {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.topic-stack li {
+  margin: 3px 0;
+}
+
+.question-bank-list,
+.project-ladder {
+  display: grid;
+  gap: 10px;
+}
+
+.project-ladder h4 {
+  margin: 4px 0;
+}
+
+.ladder-level {
+  border: 1px solid var(--line, #d7dde5);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--surface, #fff);
+}
+
+.ladder-level > summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ladder-body {
+  margin-top: 8px;
+}
+
+.bank-text {
+  margin: 0 0 6px;
+}
+
+.bank-attempt {
+  margin-top: 10px;
+}
+
+.bank-attempt > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.attempt-history li {
+  margin: 4px 0;
+}
