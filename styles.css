@@ -607,3 +607,126 @@ input[type="date"], input[type="number"] { min-height: 40px; width: 100%; paddin
 .attempt-history li {
   margin: 4px 0;
 }
+
+/* Pending earlier role topics that block a locked role item. */
+.pending-list {
+  margin-top: 8px;
+}
+
+.pending-list > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Pending by role panel on the dashboard. */
+.pending-roles {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pending-role > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Pending topics inside each role's Next focus card. */
+.focus-list .pending-role {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #d7e6e3;
+}
+
+.focus-list .pending-role > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f5f5c;
+}
+
+.focus-list .pending-role > summary::-webkit-details-marker {
+  display: none;
+}
+
+.focus-list .pending-role > summary::after {
+  content: "\25BE";
+  margin-left: 6px;
+  transition: transform 0.2s ease;
+}
+
+.focus-list .pending-role[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.pending-count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0f5f5c;
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.focus-list .pending-items {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.focus-list .pending-items > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e1ecea;
+  font-size: 0.85rem;
+}
+
+.pending-kind,
+.pending-status {
+  color: #5b6b6a;
+  font-size: 0.78rem;
+}
+
+.pending-status::before {
+  content: "\00B7";
+  margin-right: 6px;
+  color: #9aa9a7;
+}
+
+.pending-lock {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.pending-lock.is-locked {
+  background: #fdecea;
+  color: #a33a2b;
+}
+
+.pending-lock.is-open {
+  background: #e3f5ef;
+  color: #17694b;
+}
+
+.pending-empty {
+  margin: 10px 0 0;
+  color: #5b6b6a;
+  font-size: 0.85rem;
+}

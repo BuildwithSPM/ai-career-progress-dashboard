@@ -225,7 +225,7 @@ function prerequisitesFor(item) {
   return [];
 }
 
-function eligibilityFor(item) {
+function eligibilityFor(item, track) {
   if (item.kind === "scaler") {
     const optional = ["Optional", "Elective"].includes(item.type);
     return {
@@ -251,13 +251,69 @@ function eligibilityFor(item) {
       : item.kind === "additional"
         ? "The parent Scaler topic needs Attended or later; explicitly listed dependencies need Practised or better."
         : "Listed dependencies need Practised or better.";
+  // Earlier role items on the same path (sharing a role with this item) must all be Practised first.
+  const pending = (item.kind === "additional" || item.kind === "project")
+    ? earlierRoleSiblings(item, track).filter((entry) => !isAtLeastPractised(entry.id))
+    : [];
+  const pendingIds = pending.map((entry) => entry.id);
+  const allMissing = [...new Set([...missing, ...pendingIds])];
+  const pendingList = pending.map((entry) => ({ id: entry.id, name: entry.name, status: progressFor(entry.id)["Status"] }));
+  if (!allMissing.length) {
+    return { unlocked: true, missing: [], pending: [], text: "Prerequisites met. This role item is ready to start." };
+  }
+  // The Scaler parent can be complete while earlier role topics are still pending.
+  if (!missing.length && pendingIds.length) {
+    return {
+      unlocked: false,
+      missing: allMissing,
+      pending: pendingList,
+      text: `Locked: its Scaler topic is complete, but ${pendingIds.length} earlier role topic${pendingIds.length === 1 ? " is" : "s are"} still pending on this path. Finish them in order to unlock this topic.`
+    };
+  }
   return {
-    unlocked: missing.length === 0,
-    missing,
-    text: missing.length
-      ? `Cover ${missing.map((id) => `${id} ${itemById.get(id) ? itemById.get(id).name : ""}`).join("; ")} first. ${thresholdText}`
-      : "Prerequisites met. This role item is ready to start."
+    unlocked: false,
+    missing: allMissing,
+    pending: pendingList,
+    text: `Cover ${allMissing.map((id) => `${id} ${itemById.get(id) ? itemById.get(id).name : ""}`).join("; ")} first. ${thresholdText}`
   };
+}
+
+// Role items earlier on the same role path (shared SA, TA or PM role), in path order. Strict order: no category filter.
+// Tracks a role item belongs to: arch (SA/TA), pm (PM) and freelance (referenced by a freelance stage). AI Engineer is not a path here. Cached per item.
+const roleTrackCache = new Map();
+function roleTracks(item) {
+  if (roleTrackCache.has(item.id)) return roleTrackCache.get(item.id);
+  const tracks = new Set();
+  const roles = roleList(item.roles);
+  // Role items use SA/TA/PM; projects use arch/pm.
+  if (roles.includes("SA") || roles.includes("TA") || roles.includes("arch")) tracks.add("arch");
+  if (roles.includes("PM") || roles.includes("pm")) tracks.add("pm");
+  if (item.kind === "additional" && isFreelanceReference(item.id)) tracks.add("freelance");
+  roleTrackCache.set(item.id, tracks);
+  return tracks;
+}
+
+// Earlier role items on the same path, in path order. `track` limits the check to one target role;
+// without it, every track the item belongs to is checked (used by the topic card).
+function earlierRoleSiblings(item, track) {
+  const index = items.indexOf(item);
+  if (index <= 0) return [];
+  const wanted = track ? new Set([track]) : roleTracks(item);
+  if (!wanted.size) return [];
+  return items.slice(0, index).filter((entry) => (entry.kind === "additional" || entry.kind === "project")
+    && [...roleTracks(entry)].some((name) => wanted.has(name)));
+}
+
+// Expandable list of the earlier role topics that block this one. Closed by default.
+function pendingListHtml(eligibility) {
+  if (!eligibility.pending || !eligibility.pending.length) return "";
+  return `<details class="pending-list"><summary>Pending earlier role topics (${eligibility.pending.length}): open to see them</summary>
+    <ol class="plain-list compact">${eligibility.pending.map((entry) => `<li>${gotoTopicButton(entry.id, `${entry.id} ${entry.name}`)} <small>${escapeHtml(entry.status)}</small></li>`).join("")}</ol>
+  </details>`;
+}
+
+function isOnHold(id) {
+  return progressFor(id)["Status"] === "On Hold";
 }
 
 function buildItems() {
@@ -461,13 +517,14 @@ function coreScalerTopics() {
     (appState.preferences.scalerTrack !== "advanced" || !["M01", "M02"].includes(topic.module)));
 }
 
+// Scaler topics are never blocked. An On Hold topic is skipped here and listed for later, so the next topic can still be taken.
 function nextFocusItem(role) {
   const coreTopics = coreScalerTopics();
-  const nextScaler = coreTopics.find((topic) => !isAtLeastPractised(topic.id));
+  const nextScaler = coreTopics.find((topic) => !isAtLeastPractised(topic.id) && !isOnHold(topic.id));
   const nextScalerIndex = nextScaler ? coreTopics.findIndex((topic) => topic.id === nextScaler.id) : Number.POSITIVE_INFINITY;
-  const nextAddon = roadmap.additional_topics
-    .map((topic) => itemById.get(topic.id))
-    .filter((item) => item && roleRelevant(item, role) && !isAtLeastPractised(item.id) && eligibilityFor(item).unlocked)
+  // Walk the role path in order, so the earliest unlocked, unfinished role item is always chosen first.
+  const nextAddon = items
+    .filter((item) => item.kind === "additional" && roleRelevant(item, role) && !isAtLeastPractised(item.id) && eligibilityFor(item, role).unlocked)
     .find((item) => {
       const parentIndex = coreTopics.findIndex((topic) => topic.id === item.parent);
       return parentIndex <= nextScalerIndex;
@@ -493,17 +550,54 @@ function upcomingSessions(roles, count) {
   return sessions;
 }
 
+const PENDING_TRACKS = [["arch", "AI Architect"], ["pm", "AI Product Manager"], ["freelance", "Freelancing"]];
+
+// Role items and projects on this track, placed before the current Scaler topic and not yet practised.
+function pendingRoleItems(track) {
+  const nextScaler = coreScalerTopics().find((topic) => !isAtLeastPractised(topic.id) && !isOnHold(topic.id));
+  const nextScalerItem = nextScaler ? itemById.get(nextScaler.id) : null;
+  const limit = nextScalerItem ? items.indexOf(nextScalerItem) : Number.POSITIVE_INFINITY;
+  return items.filter((item, index) => index < limit
+    && (item.kind === "additional" || item.kind === "project")
+    && roleTracks(item).has(track)
+    && !isAtLeastPractised(item.id));
+}
+
+// Collapsed pending list shown inside each role's "Next focus" card.
+function renderPendingDetails(track) {
+  const pending = pendingRoleItems(track);
+  const rows = pending.map((item) => {
+    const eligibility = eligibilityFor(item, track);
+    return `<li class="pending-item">
+      ${gotoTopicButton(item.id, `${item.id} ${item.name}`)}
+      <span class="pending-kind">${item.kind === "project" ? "Project" : "Role topic"}</span>
+      <span class="pending-status">${escapeHtml(progressFor(item.id)["Status"])}</span>
+      <span class="pending-lock ${eligibility.unlocked ? "is-open" : "is-locked"}">${eligibility.unlocked ? "Unlocked" : "Locked"}</span>
+    </li>`;
+  }).join("");
+  return `<details class="pending-role" ${keepOpen(`pending-${track}`)}>
+    <summary><span>Pending topics</span><span class="pending-count">${pending.length}</span></summary>
+    ${pending.length
+      ? `<ol class="pending-items">${rows}</ol>`
+      : `<p class="pending-empty">Nothing pending on this path up to your current Scaler topic.</p>`}
+  </details>`;
+}
+
 function nextFreelanceStage() {
   return roadmap.freelance_stages.find((entry) => stageStatus(entry.id) !== "Completed") || null;
 }
 
 function renderFocusSummary() {
   const stage = nextFreelanceStage();
+  const onHold = coreScalerTopics().filter((topic) => isOnHold(topic.id));
+  const onHoldItem = onHold.length
+    ? `<li><strong>On hold (revisit later)</strong><span>${onHold.map((topic) => `${escapeHtml(topic.id)} ${escapeHtml(topic.name)}`).join("; ")}</span><small>Not blocking. Recorded for future preparation.</small></li>`
+    : "";
   $("#focus-list").innerHTML = ROLE_KEYS.map((role) => {
     const item = nextFocusItem(role);
     const extra = role === "freelance" && stage ? `<small>Freelance stage: ${escapeHtml(stage.id)} ${escapeHtml(stage.name)}</small>` : "";
-    return `<li><strong>${escapeHtml(displayRole(role))}</strong><span>${item ? `${escapeHtml(item.id)} - ${escapeHtml(item.name)}` : "Core path complete"}</span>${extra}</li>`;
-  }).join("");
+    return `<li><strong>${escapeHtml(displayRole(role))}</strong><span>${item ? `${escapeHtml(item.id)} - ${escapeHtml(item.name)}` : "Core path complete"}</span>${extra}${renderPendingDetails(role)}</li>`;
+  }).join("") + onHoldItem;
 }
 
 function renderNextStep(role) {
@@ -887,6 +981,7 @@ function renderTopicCard(item) {
     </div>
     <p class="topic-description">${escapeHtml(topicDescription(item))}</p>
     <div class="eligibility-box ${eligibility.unlocked ? "" : "is-locked"}"><strong>${eligibility.unlocked ? "Unlocked" : "Locked"}</strong>${escapeHtml(eligibility.text)} The app does not block recording learning completed outside the tracker.</div>
+    ${pendingListHtml(eligibility)}
     <details>
       <summary>Role mapping, practice and evidence</summary>
       <div class="topic-detail">${itemDetails(item)}${pathRelatedHtml(item)}</div>
